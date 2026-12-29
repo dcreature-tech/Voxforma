@@ -410,6 +410,17 @@ def reemplazar(tmp, r):
             time.sleep(0.05)
 
 
+def quitar(r):
+    """Borra un archivo. Igual que al reemplazar: si alguien lo esta leyendo, se espera un poco."""
+    for intento in range(60):
+        try:
+            return r.unlink(missing_ok=True)
+        except PermissionError:
+            if intento == 59:
+                raise Problema("Otro programa está usando ese audio. Ciérralo y vuelve a borrarlo.")
+            time.sleep(0.05)
+
+
 def guardar_json(r, d):
     tmp = r.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -499,6 +510,7 @@ def modelos_en(raiz):
 
 # ---------------------------------------------------------------- trabajos
 trabajo, ultimo = {}, {"error": None, "resultados": []}
+hechos = {}         # como acabo cada trabajo, por su numero: asi quien lo pidio recibe lo suyo aunque despues haya empezado otro
 candado = threading.Lock()
 ultima_visita = time.time()
 
@@ -809,7 +821,19 @@ def ejecutar(t):
         anotar(d)
 
 
+def apuntar_trabajo(**k):
+    """Empieza un trabajo nuevo y devuelve su numero."""
+    numero = nuevo_id()
+    ultimo.update(error=None, resultados=[])
+    trabajo.update(id=numero, etapa="Empezando", inicio=time.time(), hecho=None, total=None, **k)
+    hechos[numero] = {"listo": False, "cancelado": False, "error": None, "resultados": ultimo["resultados"], "entreno": None}
+    while len(hechos) > 300:
+        del hechos[next(iter(hechos))]
+    return numero
+
+
 def correr(t, tarea=None):
+    mio = hechos[trabajo["id"]]
     try:
         (tarea or ejecutar)(t)
     except Cancelado:
@@ -819,8 +843,9 @@ def correr(t, tarea=None):
             if not isinstance(e, Problema):
                 import traceback
                 traceback.print_exc()
-            ultimo["error"] = str(e) if isinstance(e, Problema) else f"Algo falló: {e}"
+            ultimo["error"] = mio["error"] = str(e) if isinstance(e, Problema) else f"Algo falló: {e}"
     finally:
+        mio.update(listo=True, cancelado=bool(trabajo.get("cancelar")), entreno=dict(entreno) if trabajo.get("tipo") == "entrenar" else None)
         trabajo.clear()
 
 
@@ -1042,6 +1067,16 @@ def estado():
             "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
 
 
+@app.get("/api/trabajo/{numero}")
+def ver_trabajo(numero: str):
+    """Como va, o como acabo, un trabajo concreto."""
+    d = hechos.get(numero)
+    if not d:
+        raise Problema("Voxforma se reinició y ese trabajo ya no está.")
+    actual = estado()["trabajo"] if not d["listo"] else None
+    return {**d, "resultados": list(d["resultados"]), "trabajo": actual if actual and actual.get("id") == numero else None}
+
+
 @app.get("/api/applio")
 def listar_applio():
     return [{"id": v["id"], "nombre": v["nombre"], "con_indice": bool(v["indice"])} for v in voces_applio().values()]
@@ -1148,19 +1183,17 @@ def generar(p: dict):
         if trabajo:
             raise Problema("Ya hay un audio en marcha. Espera a que termine o cancélalo.")
         t = preparar_pedido(p)
-        ultimo.update(error=None, resultados=[])
-        trabajo.update(tipo=t["tipo"], etapa="Empezando", inicio=time.time(), hecho=None, total=None)
+        numero = apuntar_trabajo(tipo=t["tipo"])
     threading.Thread(target=correr, args=(t,), daemon=True).start()
-    return {"ok": True}
+    return {"ok": True, "trabajo": numero}
 
 
 def empezar(t, tarea):
     if trabajo:
         raise Problema("Ya hay algo en marcha. Espera a que termine o cancélalo.")
-    ultimo.update(error=None, resultados=[])
-    trabajo.update(tipo="entrenar", etapa="Empezando", inicio=time.time(), hecho=None, total=None)
+    numero = apuntar_trabajo(tipo="entrenar")
     threading.Thread(target=correr, args=(t, tarea), daemon=True).start()
-    return {"ok": True}
+    return {"ok": True, "trabajo": numero}
 
 
 @app.post("/api/preparar-voz")
@@ -1181,6 +1214,8 @@ def elegir_voces(p: dict):
     if entreno.get("fase") != "preparado" or not elegidas:
         raise Problema("Elige al menos una voz.")
     with candado:
+        if p.get("entreno") and p["entreno"] != entreno.get("id"):
+            raise Problema("Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.")
         if trabajo:
             raise Problema("Ya hay algo en marcha. Espera a que termine o cancélalo.")
         entreno.update(juntar_voz(True, elegidas, lambda r: None, cortes_de_voces()), id=nuevo_id())
@@ -1272,7 +1307,7 @@ def cortar(p: dict):
         elif guardada.is_file():
             shutil.copyfile(guardada, tmp)
             reemplazar(tmp, destino)
-            guardada.unlink(missing_ok=True)
+            quitar(guardada)
         pista["segundos"], pista["picos"] = medir(destino)
         pista["v"] = nuevo_id()
         pista.pop("edicion", None)
@@ -1311,6 +1346,8 @@ def entrenar(p: dict):
     if entreno.get("fase") != "preparado" or not (CARPETA_ENTRENO / entreno["archivo"]).is_file():
         raise Problema("Primero prepara el audio.")
     with candado:
+        if p.get("entreno") and p["entreno"] != entreno.get("id"):
+            raise Problema("Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.")
         return empezar({"nombre": nombre, "calidad": p.get("calidad")}, ejecutar_entreno)
 
 
@@ -1330,8 +1367,8 @@ def oir_entreno(cual: str):
 
 
 @app.post("/api/cancelar")
-def cancelar():
-    if trabajo:
+def cancelar(numero: str = ""):
+    if trabajo and numero in ("", trabajo.get("id")):       # con numero, solo si es ese: no para el trabajo de otro
         trabajo["cancelar"] = True
         for m in MOTORES:
             m.matar()
@@ -1396,9 +1433,9 @@ def remezclar(p: dict):
 def borrar_resultado(id_: str):
     d = leer_json(ruta_id(DATOS, id_, ".json"))
     for a in [p["archivo"] for p in d["pistas"]] if "pistas" in d else [d["archivo"]]:
-        (SALIDAS / a).unlink(missing_ok=True)
-    for f in DATOS.glob(f"{id_}*"):
-        f.unlink()
+        quitar(SALIDAS / a)
+    for f in list(DATOS.glob(f"{id_}*")):
+        quitar(f)
     return {"ok": True}
 
 
@@ -1470,14 +1507,14 @@ PEDIDOS, RESPUESTAS = BASE / "pedidos", BASE / "pedidos" / "respuestas"
 def atender(nombre, texto):
     """Hace las ordenes de un pedido una tras otra con voxforma.py y va apuntando el resultado de cada una."""
     import voxforma
-    respuesta = {"terminado": False, "ordenes": []}
+    respuesta, suyo = {"terminado": False, "ordenes": []}, ""       # suyo: el ultimo audio que hizo este pedido, para que «ultimo» no sea el de otro
     guardar_json(RESPUESTAS / f"{nombre}.json", respuesta)
     for linea in texto.splitlines():
         if not linea.strip() or linea.strip().startswith("#"):
             continue
         try:
             r = subprocess.run([PYTHON, str(BASE / "voxforma.py"), "--json", *voxforma.partir(linea)], cwd=str(PEDIDOS), stdin=subprocess.DEVNULL, capture_output=True,
-                               creationflags=SIN_VENTANA, env={**os.environ, "VOXFORMA_BUZON": "1", "PYTHONUTF8": "1", "PYTHONNOUSERSITE": "1"})
+                               creationflags=SIN_VENTANA, env={**os.environ, "VOXFORMA_BUZON": "1", "PYTHONUTF8": "1", "PYTHONNOUSERSITE": "1", "VOXFORMA_ULTIMO": suyo})
             salida = r.stdout.decode("utf-8", "replace")
             try:
                 d = json.loads(salida)
@@ -1485,6 +1522,8 @@ def atender(nombre, texto):
                 d = {"ok": r.returncode == 0, "texto": salida or r.stderr.decode("utf-8", "replace")}
         except Exception as e:
             d = {"ok": False, "error": str(e)}
+        if d.get("audios"):
+            suyo = d["audios"][-1].get("id") or suyo
         respuesta["ordenes"].append({"orden": linea.strip(), **d})
         guardar_json(RESPUESTAS / f"{nombre}.json", respuesta)
     respuesta["terminado"] = True

@@ -305,7 +305,7 @@ function pintarVoces(e, otraVez) {
     const si = $$('#voces-ent input').flatMap((c, i) => c.checked ? [i] : []);
     if (!si.length) { pintarVoces(e, true); return; }
     $$('#voces-ent input').forEach(c => c.disabled = true);
-    try { est.entreno = await api('elegir-voces', {json: {voces: si}}); } finally { pintarVoces(est.entreno, true); pintarEntreno(); receta(); }
+    try { est.entreno = await api('elegir-voces', {json: {voces: si, entreno: est.entreno.id}}); } finally { pintarVoces(est.entreno, true); pintarEntreno(); receta(); }
   });
   $('#voces-ent').replaceChildren(...e.voces.map((v, i) => {
     const oir = el('button', {type: 'button', className: 'enlace'});
@@ -667,7 +667,7 @@ $('#form').onsubmit = intentar(async e => {
     if (est.trabajo.muestra && !seguro) { seguro = setTimeout(() => { seguro = 0; receta(); }, 4000); $('#generar').textContent = T('¿Perder lo entrenado?'); return; }
     clearTimeout(seguro); seguro = 0; cancelado = true; await api('cancelar', {method: 'POST'}); return; }
   if (est.modo === 'entrenar') {
-    if (preparadoVale()) await api('entrenar', {json: {nombre: $('#nombre-ent').value, calidad: $('[name=calidad]:checked').value}});
+    if (preparadoVale()) await api('entrenar', {json: {nombre: $('#nombre-ent').value, calidad: $('[name=calidad]:checked').value, entreno: est.entreno.id}});
     else await api('preparar-voz', {json: {audios: est.ent.map(({id, nombre, segundos}) => ({id, nombre, segundos})), limpiar: $('#limpiar-ent').checked, solo: $('#solo-ent').checked}});
     $('#terminar').disabled = false; await mirar(); return;
   }
@@ -680,7 +680,7 @@ $('#form').onsubmit = intentar(async e => {
   est.nuevos = []; await mirar();
 });
 
-let vistos = 0, vistoEnt = false, versionVista = null;
+let vistos = '', vistoEnt = false, versionVista = null;
 async function mirar() {
   let s;
   try { s = await api('estado'); } catch (e) { est.trabajo = null; receta(); avisar('cerrado', e.message, true); return; }
@@ -697,7 +697,7 @@ async function mirar() {
     pintarEntreno();
     if (idEnt !== (s.entreno || {}).id) { receta(); pintarCinta(); if (antes) { if (s.entreno.fase === 'listo') { $('#nombre-ent').value = ''; est.ent = []; await recargar(); pintarEntreno(); receta(); } $(s.entreno.fase === 'listo' ? '#en-marcha' : '#preparado').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); } }
   }
-  if (s.resultados.length !== vistos) { vistos = s.resultados.length; if (vistos) { est.nuevos = s.resultados; await cargarResultados(); if (document.body.classList.contains('sin-panel')) $('#panel').classList.add('aviso'); } }
+  if (s.resultados.join() !== vistos) { vistos = s.resultados.join(); if (vistos) { est.nuevos = s.resultados; await cargarResultados(); if (document.body.classList.contains('sin-panel')) $('#panel').classList.add('aviso'); } }
   if (antes && !s.trabajo && !cancelado && AJUSTES.sonido) campana();
   if (!s.trabajo) cancelado = false;
   if (antes && !s.trabajo && s.error) avisar('error', T(s.error));
@@ -738,7 +738,7 @@ $('#carpeta').onclick = intentar(() => api('abrir-carpeta', {method: 'POST'}));
   intentar(async () => {
     est.modelos = await api('separadores'); pintarTareas();
     est.voces = await api('applio'); if (est.voces.some(v => v.id === m.applio)) est.applio = m.applio;
-    pintarApplio(); receta(); pintarCinta(); await cargarVoces(); vistos = (await api('estado')).resultados.length; await cargarResultados(); await mirar();
+    pintarApplio(); receta(); pintarCinta(); await cargarVoces(); vistos = (await api('estado')).resultados.join(); await cargarResultados(); await mirar();
     setInterval(mirar, 1000);
   })();
 }

@@ -149,14 +149,16 @@ def describir(w):
     return " ".join(x.strip() for x in p if x)
 
 
+suyo = {"ultimo": os.environ.get("VOXFORMA_ULTIMO") or ""}      # el ultimo audio de este mismo pedido o lista
+
+
 def trabajar(ruta, datos):
     """Pide algo que tarda y espera a que termine. Si Voxforma esta ocupado, espera su turno."""
     while True:
         e = api("estado")
         if not e["trabajo"]:
-            antes = (e["entreno"] or {}).get("id")
             try:
-                api(ruta, datos)
+                numero = api(ruta, datos)["trabajo"]
                 break
             except Fallo:
                 if not api("estado")["trabajo"]:
@@ -165,18 +167,21 @@ def trabajar(ruta, datos):
         time.sleep(0.5)
     try:
         while True:
-            e = api("estado")
-            if not e["trabajo"]:
+            e = api("trabajo/" + numero)         # solo el suyo: puede haber mas gente pidiendo cosas
+            if e["listo"]:
                 break
-            contar(describir(e["trabajo"]))
+            if e["trabajo"]:
+                contar(describir(e["trabajo"]))
             time.sleep(0.25)
     except KeyboardInterrupt:
-        api("cancelar", metodo="POST", cuerpo=b"")
+        api("cancelar?numero=" + numero, metodo="POST", cuerpo=b"")
         raise Fallo(t("Cancelado."))
     if e["error"]:
         raise Fallo(t(e["error"]))
-    if ruta == "generar" and not e["resultados"] or ruta != "generar" and (e["entreno"] or {}).get("id") == antes:
+    if not e["resultados"] and (e["cancelado"] or ruta == "generar"):
         raise Fallo(t("Cancelado."))
+    if e["resultados"]:
+        suyo["ultimo"] = e["resultados"][-1]
     return e
 
 
@@ -200,6 +205,8 @@ def resultado(cual):
     """Un audio ya hecho: su identificador, «ultimo», o el nombre del archivo que esta en salidas."""
     lista = api("resultados")
     if cual in ("ultimo", "último", "last"):
+        if suyo["ultimo"]:
+            return next((r for r in lista if r["id"] == suyo["ultimo"]), None), None
         if not lista:
             raise Fallo(t("Todavía no hay ningún audio hecho con Voxforma."))
         return lista[0], None
@@ -386,12 +393,13 @@ def o_entrenar(a):
         raise Fallo(t("Ponle un nombre a la voz con -n NOMBRE."))
     if a.audio:
         lista = [suelto(x) for x in a.audio]
-        trabajar("preparar-voz", {"audios": [{k: x[k] for k in ("id", "nombre", "segundos")} for x in lista], "limpiar": not a.sin_limpiar, "solo": not a.todas_las_voces})
-    e = api("estado")["entreno"]
+        e = trabajar("preparar-voz", {"audios": [{k: x[k] for k in ("id", "nombre", "segundos")} for x in lista], "limpiar": not a.sin_limpiar, "solo": not a.todas_las_voces})["entreno"]
+    else:
+        e = api("estado")["entreno"]
     if not e or e["fase"] != "preparado":
         raise Fallo(t("Di con qué audios entrenar."))
     if a.voces:
-        e = api("elegir-voces", {"voces": [v - 1 for v in a.voces]})
+        e = api("elegir-voces", {"voces": [v - 1 for v in a.voces], "entreno": e["id"]})
     datos = {"voces": [{"voz": n + 1, **v, "archivo": str(BASE / "temporales" / "entreno" / f"voz{n}.wav")} for n, v in enumerate(e.get("voces") or [])],
              "segundos_de_voz": round(e["util"], 1), "quitado": e["quitado"], "audio_preparado": str(BASE / "temporales" / "entreno" / e["archivo"])}
     lineas = [t("{n} de voz lista para entrenar", n=reloj(e["util"])) + (t("; quité {x}", x=", ".join(map(t, e["quitado"]))) if e["quitado"] else "")]
@@ -400,7 +408,7 @@ def o_entrenar(a):
     if a.solo_preparar:
         return datos, lineas + [t("Para seguir: voxforma entrenar -n NOMBRE") + (t(" (con --voces 1 2 cambias qué voces se usan)") if len(datos["voces"]) > 1 else "")]
     contar("\n".join(lineas))
-    e = trabajar("entrenar", {"nombre": a.nombre, "calidad": a.calidad})["entreno"]
+    e = trabajar("entrenar", {"nombre": a.nombre, "calidad": a.calidad, "entreno": e["id"]})["entreno"]
     return {**datos, "voz": e["nombre"]}, [t('La voz «{n}» está lista. Úsala con: voxforma convertir AUDIO -v "{n}"', n=e["nombre"])]
 
 

@@ -42,5 +42,5 @@ Con Voxforma encendido (ventana abierta, o «Tener Voxforma siempre listo» en A
 2. Crea `C:\Voxforma\pedidos\NOMBRE.txt` (UTF-8) con una orden por línea, sin la palabra `voxforma`. Desaparece en cuanto se recoge, en menos de 1 segundo.
 3. Lee `C:\Voxforma\pedidos\respuestas\NOMBRE.json` hasta que diga `"terminado": true`. Cada orden trae `ok` y `audios[].archivo`, o `error`.
 
-Mientras un pedido trabaja se puede dejar otro con `estado` o `cancelar`. Un pedido de hace más de una hora no se hace.
+Se pueden dejar varios pedidos a la vez: esperan su turno y cada uno recibe lo suyo. Dentro de un pedido, `ultimo` es el último audio que hizo ese pedido. Mientras un pedido trabaja se puede dejar otro con `estado` o `cancelar`. Un pedido de hace más de una hora no se hace.
 Si el .txt no desaparece, Voxforma está apagado.

@@ -42,5 +42,5 @@ With Voxforma running (window open, or “Keep Voxforma always ready” in Setti
 2. Create `C:\Voxforma\pedidos\NAME.txt` (UTF-8) with one command per line, without the word `voxforma`. It disappears as soon as it is picked up, in less than 1 second.
 3. Read `C:\Voxforma\pedidos\respuestas\NAME.json` until it says `"terminado": true`. Each command brings `ok` and `audios[].archivo`, or `error`.
 
-While a request is running you can leave another one with `status` or `cancel`. Requests older than one hour are not run.
+You can leave several requests at once: they wait their turn and each one gets its own result. Within a request, `last` is the last audio that request made. While a request is running you can leave another one with `status` or `cancel`. Requests older than one hour are not run.
 If the .txt does not disappear, Voxforma is not running.

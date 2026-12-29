@@ -48,6 +48,8 @@ const EN = {
   'Hace que la voz suene más femenina o más masculina sin cambiar las notas, así que sigue afinada con la música.': 'Makes the voice sound more feminine or more masculine without changing the notes, so it stays in tune with the music.',
   'Si la subes mucho, se parecerá menos a la voz elegida.': 'If you raise it a lot, it will sound less like the chosen voice.',
   'Inventar y Clonar no están instalados. Para añadirlos, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Create and Clone are not installed. To add them, close Voxforma and open “Instalar - Install.bat” in its folder.',
+  'Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.': 'Another audio was prepared for training in the meantime. Prepare yours again.', 'Voxforma se reinició y ese trabajo ya no está.': 'Voxforma restarted and that job is gone.',
+  'Otro programa está usando ese audio. Ciérralo y vuelve a borrarlo.': 'Another program is using that audio. Close it and delete it again.',
   // separar
   'Personas': 'People', 'Una pista por cada persona que habla': 'One track for each person who speaks', 'Una pista por persona': 'One track per person', 'Voces sueltas': 'Other voices',
   'Cómo sale la pista de cada persona': 'How each person\'s track comes out', 'Seguida': 'Continuous', 'Con silencios': 'With silences',
