@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voxforma</title>
+<meta name="theme-color" content="#0f0f0f">
+<script>
+const AJUSTES = Object.assign({idioma: 'es', tema: 'oscuro', negro: false, texto: 1, ventana: 'maximizada', sonido: false, soltar: 10, fondo: false}, /*AJUSTES*/{});
+const APOYO = /*APOYO*/"";
+function ponerTema() {
+  const r = document.documentElement;
+  r.dataset.tema = AJUSTES.tema === 'sistema' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro') : AJUSTES.tema;
+  r.toggleAttribute('data-negro', !!AJUSTES.negro);
+  r.style.setProperty('--z', AJUSTES.texto); r.lang = AJUSTES.idioma;
+}
+ponerTema();
+</script>
+<link rel="icon" href="icono.svg">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g-logo" x1="4" x2="28" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset=".25" style="stop-color:var(--mango)"/><stop offset=".8" style="stop-color:var(--rosa)"/></linearGradient></defs><path stroke="url(#g-logo)" stroke-width="3.6" stroke-linecap="round" d="M4 13v6M10 8v16M16 3v26M22 9.500v13M28 13.500v5"/></svg>Voxforma</h1>
+  <nav aria-label="Qué quieres hacer">
+    <button data-modo="inventar"><b>Inventar</b><span>Describe una voz y habla con ella</span></button>
+    <button data-modo="clonar"><b>Clonar</b><span>Copia la voz de un audio</span></button>
+    <button data-modo="convertir"><b>Convertir</b><span>Cambia la voz de una grabación</span></button>
+    <button data-modo="separar"><b>Separar</b><span>Aparta la voz de la música</span></button>
+    <button data-modo="entrenar"><b>Entrenar</b><span>Crea una voz con tus audios</span></button>
+  </nav>
+  <div id="arriba">
+    <button type="button" class="icono" id="abrir-config" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button>
+    <button type="button" class="icono" id="recargar" title="Recargar voces, modelos y audios" aria-label="Recargar voces, modelos y audios"><svg viewBox="0 0 24 24"><path d="M20 11.500a8 8 0 1 0-2.300 6.200M20 5v6.500h-6.500"/></svg></button>
+    <button type="button" class="icono" id="panel" aria-controls="lateral"><svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="3"/><path d="M15 4.500v15"/></svg></button>
+  </div>
+</header>
+<div id="avisos" role="status"></div>
+<main>
+<form id="form" autocomplete="off">
+  <div class="cuerpo">
+  <section data-en="inventar">
+    <label class="pregunta" for="descripcion">¿Cómo suena la voz?</label>
+    <textarea id="descripcion" rows="3" placeholder="Mujer de unos 40 años, voz grave y cálida, habla despacio, como narradora de documental"></textarea>
+    <div class="fichas" id="fichas" aria-label="Añadir a la descripción"></div>
+  </section>
+
+  <section data-en="clonar">
+    <h2 class="pregunta">¿Qué voz quieres copiar?</h2>
+    <div id="guardadas" class="voces" hidden></div>
+    <div class="fuente" id="fuente-ref"></div>
+    <div id="fragmento" hidden>
+      <div class="onda-corte">
+        <canvas id="corte" aria-hidden="true"></canvas>
+      </div>
+      <div class="linea">
+        <button type="button" class="suave" id="oir-corte">Escuchar fragmento</button>
+        <label>Desde <input type="number" id="ini" min="0" step="0.1"></label>
+        <label>hasta <input type="number" id="fin" min="0" step="0.1"> segundos</label>
+      </div>
+      <p class="ayuda" id="ayuda-corte"></p>
+      <label class="campo" for="ref-texto">¿Qué se dice en ese fragmento?</label>
+      <textarea id="ref-texto" rows="2"></textarea>
+      <p class="ayuda">Escríbelo tal como se oye y la copia se parecerá mucho más. Puedes dejarlo vacío.</p>
+    </div>
+    <p class="ayuda">Clona solo voces tuyas o de personas que te dieron permiso.</p>
+  </section>
+
+  <section data-en="convertir">
+    <h2 class="pregunta">¿Qué audio quieres cambiar?</h2>
+    <div class="fuente" id="fuente-conv"></div>
+    <label class="casilla" id="caja-musica"><input type="checkbox" id="musica"> Es una canción o tiene música de fondo</label>
+    <p class="ayuda" id="ayuda-musica"></p>
+    <label class="casilla" id="caja-coros"><input type="checkbox" id="coros" checked> Dejar los coros como están</label>
+    <p class="ayuda" id="ayuda-coros"></p>
+  </section>
+
+  <section data-en="separar">
+    <h2 class="pregunta">¿Qué audio quieres separar?</h2>
+    <div class="fuente" id="fuente-sep"></div>
+  </section>
+  <section data-en="separar">
+    <h2 class="pregunta" id="pregunta-tarea">¿Qué quieres sacar?</h2>
+    <div id="tareas" role="radiogroup" aria-labelledby="pregunta-tarea"></div>
+    <label class="campo linea" id="caja-modelo">Modelo <select id="modelo-uvr"></select></label>
+    <fieldset class="tono" id="caja-personas" hidden><legend class="campo">Cómo sale la pista de cada persona</legend>
+      <label><input type="radio" name="personas" value="" checked><span>Seguida</span></label>
+      <label><input type="radio" name="personas" value="si"><span>Con silencios</span></label>
+      <p class="ayuda" id="ayuda-personas"></p></fieldset>
+  </section>
+
+  <section data-en="inventar clonar">
+    <label class="pregunta" for="texto">¿Qué dice?</label>
+    <textarea id="texto" rows="4" placeholder="Escribe o pega el texto"></textarea>
+    <div class="linea separada">
+      <label>Idioma
+        <select id="idioma">
+          <option value="Spanish">Español</option><option value="English">Inglés</option><option value="Portuguese">Portugués</option>
+          <option value="French">Francés</option><option value="Italian">Italiano</option><option value="German">Alemán</option>
+          <option value="Japanese">Japonés</option><option value="Korean">Coreano</option><option value="Chinese">Chino</option>
+          <option value="Russian">Ruso</option><option value="Auto">Detectar</option>
+        </select></label>
+      <label data-en="inventar">Versiones
+        <select id="versiones"><option>1</option><option>2</option><option>3</option></select></label>
+      <span class="ayuda" id="cuenta"></span>
+    </div>
+    <p class="ayuda" data-en="inventar">Cada versión inventa una voz distinta. Pide varias y guarda la que te guste para volver a usarla.</p>
+  </section>
+
+  <section data-en="entrenar">
+    <h2 class="pregunta">¿Con qué audios?</h2>
+    <div class="fuente" id="fuente-ent"></div>
+    <ul id="lista-ent"></ul>
+    <div id="medidor" hidden><div class="barra"><i></i></div><p id="veredicto"></p></div>
+    <label class="casilla"><input type="checkbox" id="limpiar-ent" checked> Limpiar el audio si lo necesita</label>
+    <p class="ayuda">Voxforma detecta si hay música, ruido o eco y lo quita. Los silencios se recortan siempre.</p>
+    <div id="caja-solo" hidden>
+      <label class="casilla"><input type="checkbox" id="solo-ent" checked> Usar solo la voz que más habla</label>
+      <p class="ayuda">Si en el audio aparece otra persona, Voxforma quita lo que dice. Después puedes escuchar cada voz y cambiar cuál se usa.</p>
+    </div>
+    <details>
+      <summary>Cómo conseguir una voz que suene bien</summary>
+      <ul class="consejos">
+        <li>Una sola persona, sin otras voces encima. Lo que otros digan aparte se puede quitar; lo que digan a la vez, no.</li>
+        <li>De 10 a 20 minutos es lo ideal. Con 1 minuto se parecerá, pero con fallos.</li>
+        <li>Variedad: frases distintas, preguntas, tonos altos y bajos. Si va a cantar, incluye canto.</li>
+        <li>Mejor el archivo original que una nota de voz o un audio reenviado, que ya perdieron calidad.</li>
+        <li>Entrena solo voces tuyas o de personas que te dieron permiso.</li>
+      </ul>
+    </details>
+  </section>
+  <section data-en="entrenar" id="preparado" hidden>
+    <h2 class="pregunta">Así quedó el audio</h2>
+    <div class="ficha-ent"><button type="button" class="play" id="oir-limpio" aria-label="Escuchar el audio preparado"><svg viewBox="0 0 18 18"><path d="M4 1.500v15l12-7.500z"/></svg></button><div><b id="util"></b><p id="quitado"></p><div id="linea-limpio"></div></div></div>
+    <div id="caja-voces" hidden>
+      <p class="campo" id="t-voces">Personas que hablan en el audio</p>
+      <ul id="voces-ent"></ul>
+      <p class="ayuda" id="ayuda-voces">Se entrena con las marcadas. Si una misma persona salió repartida en varias, márcalas todas.</p>
+    </div>
+  </section>
+  <section data-en="entrenar" id="en-marcha" hidden>
+    <h2 class="pregunta" id="titulo-marcha"></h2>
+    <p id="texto-marcha"></p>
+    <div class="linea"><button type="button" class="suave" id="oir-muestra">Escuchar cómo va</button><button type="button" class="suave" id="terminar">Terminar ahora y guardar</button><button type="button" class="suave" id="usar-voz">Usarla en Convertir</button></div>
+    <div id="linea-muestra"></div>
+  </section>
+  <section data-en="entrenar" id="datos-voz">
+    <label class="pregunta" for="nombre-ent">¿Cómo se llama la voz?</label>
+    <input type="text" id="nombre-ent" maxlength="60" placeholder="Nombre de la voz">
+    <fieldset class="tono calidad">
+      <legend class="campo">Entrenamiento</legend>
+      <label><input type="radio" name="calidad" value="rapida"><span>Rápido</span></label>
+      <label><input type="radio" name="calidad" value="normal" checked><span>Recomendado</span></label>
+      <label><input type="radio" name="calidad" value="maxima"><span>A fondo</span></label>
+    </fieldset>
+    <p class="ayuda" id="tarda"></p>
+  </section>
+
+  <section data-en="inventar clonar convertir">
+    <h2 class="pregunta" id="pregunta-applio"></h2>
+    <div id="applio" class="voces" role="radiogroup" aria-labelledby="pregunta-applio"></div>
+    <input type="file" id="archivo-voz" accept=".pth,.index,.zip" multiple hidden>
+    <div class="linea mis-voces"><button type="button" class="suave" id="anadir-voz">Añadir voz</button><button type="button" class="enlace" id="carpeta-voces">Abrir carpeta de voces</button></div>
+    <p class="ayuda" id="ayuda-voz">Para añadir una voz RVC descargada, elige el .zip, o el .pth junto con su .index.</p>
+    <div id="ajustes" hidden>
+      <fieldset class="tono">
+        <legend class="campo">Tono</legend>
+        <label><input type="radio" name="ajuste" value="igual" checked><span>Como el original</span></label>
+        <label><input type="radio" name="ajuste" value="grave"><span id="t-grave">Llevar a voz grave</span></label>
+        <label><input type="radio" name="ajuste" value="aguda"><span id="t-aguda">Llevar a voz aguda</span></label>
+      </fieldset>
+      <p class="ayuda" id="ayuda-tono" hidden>La música no cambia de tono. Usa las octavas solo si la voz original y la elegida son muy distintas, por ejemplo de hombre a mujer.</p>
+      <div class="deslizador" id="caja-semitonos"><label for="semitonos">Subir o bajar a mano</label><input type="range" id="semitonos" min="-12" max="12" step="1" value="0"><output for="semitonos"></output></div>
+      <fieldset class="tono" id="caja-formantes">
+        <legend class="campo">Formantes</legend>
+        <label><input type="radio" name="formantes" value="0" checked><span>Sin cambio</span></label>
+        <label><input type="radio" name="formantes" value="1"><span>De hombre a mujer</span></label>
+        <label><input type="radio" name="formantes" value="-1"><span>De mujer a hombre</span></label>
+      </fieldset>
+      <p class="ayuda">Hace que la voz suene más femenina o más masculina sin cambiar las notas, así que sigue afinada con la música.</p>
+      <div id="caja-fuerza" hidden><div class="deslizador"><label for="fuerza">Fuerza de los formantes</label><input type="range" id="fuerza" min="10" max="100" step="5" value="40"><output for="fuerza"></output></div>
+      <p class="ayuda">Si la subes mucho, se parecerá menos a la voz elegida.</p></div>
+      <details>
+        <summary>Más ajustes</summary>
+        <div class="deslizador"><label for="parecido">Parecido a la voz elegida</label><input type="range" id="parecido" min="0" max="1" step="0.05" value="0.75"><output for="parecido"></output></div>
+        <div class="deslizador"><label for="proteccion">Suavidad de consonantes</label><input type="range" id="proteccion" min="0" max="0.5" step="0.01" value="0.33"><output for="proteccion"></output></div>
+        <div class="deslizador"><label for="volumen">Volumen parejo</label><input type="range" id="volumen" min="0" max="1" step="0.05" value="1"><output for="volumen"></output></div>
+        <p class="ayuda">Si suena metálico, baja el parecido. Con menos volumen parejo se respetan más los altibajos del audio original.</p>
+        <label class="campo linea">Detección del tono
+          <select id="metodo"><option value="rmvpe">RMVPE, la recomendada</option><option value="fcpe">FCPE, más rápida</option><option value="crepe">CREPE, más lenta</option></select></label>
+        <label class="casilla"><input type="checkbox" id="limpiar"> Quitar ruido de fondo</label>
+        <label class="casilla"><input type="checkbox" id="dividir"> Procesar por partes, para audios largos con silencios</label>
+        <label class="casilla"><input type="checkbox" id="autotune"> Afinar las notas, para canto</label>
+      </details>
+    </div>
+  </section>
+
+  </div>
+  <div id="cabina">
+    <canvas id="cinta" aria-hidden="true"></canvas>
+    <div class="receta" aria-live="polite"><span id="de"></span><span id="a"></span></div>
+    <button type="submit" id="generar">Generar audio</button>
+  </div>
+</form>
+
+<aside id="lateral" aria-labelledby="t-res">
+  <div class="cab"><h2 id="t-res">Tus audios</h2><button type="button" class="suave" id="carpeta">Abrir carpeta</button></div>
+  <div id="resultados"></div>
+</aside>
+</main>
+<dialog id="config" aria-labelledby="t-config">
+  <div class="conf-cab"><h2 id="t-config">Ajustes</h2></div>
+  <div class="conf-cuerpo">
+    <fieldset class="tono"><legend class="campo">Idioma del programa</legend>
+      <label><input type="radio" name="c-idioma" value="es"><span lang="es" translate="no">Español</span></label>
+      <label><input type="radio" name="c-idioma" value="en"><span lang="en" translate="no">English</span></label></fieldset>
+    <div><p class="campo" id="t-temas">Tema</p>
+      <div id="temas" role="radiogroup" aria-labelledby="t-temas">
+        <button type="button" data-tema-op="oscuro"><i data-tema="oscuro"></i><span>Oscuro</span></button>
+        <button type="button" data-tema-op="claro"><i data-tema="claro"></i><span>Claro</span></button>
+        <button type="button" data-tema-op="oceano"><i data-tema="oceano"></i><span>Océano</span></button>
+        <button type="button" data-tema-op="ciruela"><i data-tema="ciruela"></i><span>Ciruela</span></button>
+        <button type="button" data-tema-op="sistema"><i style="background:linear-gradient(90deg,#f5f5f3 50%,#181818 50%)"></i><span>Igual que Windows</span></button>
+        <button type="button" data-tema-op="original"><i data-tema="original"></i><span>Original</span></button>
+        <button type="button" data-tema-op="dinamico"><i data-tema="dinamico"></i><span>Dinámico</span></button>
+        <button type="button" data-tema-op="miaupuchino"><i data-tema="miaupuchino"></i><span>Miaupuchino</span></button>
+        <button type="button" data-tema-op="manzana"><i data-tema="manzana"></i><span>Manzana verde</span></button>
+        <button type="button" data-tema-op="lavanda"><i data-tema="lavanda"></i><span>Lavanda</span></button>
+        <button type="button" data-tema-op="crepusculo"><i data-tema="crepusculo"></i><span>Crepúsculo de medianoche</span></button>
+        <button type="button" data-tema-op="norteno"><i data-tema="norteno"></i><span>Norteño</span></button>
+        <button type="button" data-tema-op="daiquiri"><i data-tema="daiquiri"></i><span>Daiquiri de fresa</span></button>
+        <button type="button" data-tema-op="tako"><i data-tema="tako"></i><span>Tako</span></button>
+        <button type="button" data-tema-op="turquesa"><i data-tema="turquesa"></i><span>Azul marino y turquesa</span></button>
+        <button type="button" data-tema-op="marea"><i data-tema="marea"></i><span>Marea</span></button>
+        <button type="button" data-tema-op="yinyang"><i data-tema="yinyang"></i><span>Yin y yang</span></button>
+        <button type="button" data-tema-op="yotsuba"><i data-tema="yotsuba"></i><span>Yotsuba</span></button>
+        <button type="button" data-tema-op="tokyo"><i data-tema="tokyo"></i><span>Tokyo Night</span></button>
+        <button type="button" data-tema-op="monocromo"><i data-tema="monocromo"></i><span>Monocromo</span></button>
+      </div>
+      <div id="caja-negro"><label class="casilla"><input type="checkbox" id="c-negro"> Fondo negro puro</label>
+      <p class="ayuda" id="ayuda-negro"></p></div></div>
+    <fieldset class="tono"><legend class="campo">Tamaño del texto</legend>
+      <label><input type="radio" name="c-texto" value="1"><span>Normal</span></label>
+      <label><input type="radio" name="c-texto" value="1.15"><span>Grande</span></label>
+      <label><input type="radio" name="c-texto" value="1.3"><span>Muy grande</span></label></fieldset>
+    <fieldset class="tono"><legend class="campo">Al abrir Voxforma</legend>
+      <label><input type="radio" name="c-ventana" value="maximizada"><span>Pantalla completa</span></label>
+      <label><input type="radio" name="c-ventana" value="normal"><span>En una ventana</span></label></fieldset>
+    <div><p class="campo">Al terminar un audio o un entrenamiento</p>
+      <label class="casilla"><input type="checkbox" id="c-sonido"> Avisar con un sonido</label></div>
+    <div><p class="campo">Tarjeta gráfica</p>
+      <div class="linea"><label>Soltarla si pasan <select id="c-soltar"><option value="2">2 minutos</option><option value="10">10 minutos</option><option value="30">30 minutos</option></select> sin usarla</label>
+        <button type="button" class="suave" id="soltar-ya">Soltarla ahora</button></div>
+      <p class="ayuda" id="ayuda-soltar"></p></div>
+    <div><p class="campo">En segundo plano</p>
+      <label class="casilla"><input type="checkbox" id="c-fondo"> Tener Voxforma siempre listo</label>
+      <p class="ayuda">Arranca con Windows sin abrir la ventana, para responder al momento desde la terminal o cuando se lo pidas a Claude. La tarjeta gráfica queda libre hasta que haga algo.</p></div>
+    <div><p class="campo">Carpetas</p>
+      <div class="linea"><button type="button" class="suave" id="c-audios">Abrir carpeta de audios</button><button type="button" class="suave" id="c-voces">Abrir carpeta de voces</button></div></div>
+    <div id="caja-apoyo" hidden><p class="campo">Voxforma es gratis</p>
+      <button type="button" class="suave" id="abrir-apoyo">Apóyanos</button></div>
+  </div>
+  <div class="conf-pie"><button type="button" class="enlace" id="de-fabrica">Restaurar los ajustes de fábrica</button><button type="button" class="principal" id="cerrar-config">Listo</button></div>
+</dialog>
+<dialog id="apoyo" aria-labelledby="t-apoyo">
+  <div class="conf-cab"><h2 id="t-apoyo">Apóyanos</h2></div>
+  <div class="conf-cuerpo">
+    <p>Si Voxforma te sirve y quieres ayudar a que siga creciendo, puedes donar lo que quieras. Es opcional: todo el programa funciona igual, dones o no.</p>
+    <p class="ayuda">Se abrirá esta página en tu navegador. Comprueba que la dirección sea la misma antes de pagar:<br><b id="ver-apoyo" translate="no"></b></p>
+  </div>
+  <div class="conf-pie"><button type="button" class="enlace" id="cerrar-apoyo">Ahora no</button><a class="principal" id="ir-apoyo" target="_blank" rel="noopener noreferrer"></a></div>
+</dialog>
+<dialog id="editor" aria-labelledby="ed-titulo">
+  <div class="conf-cab"><h2 id="ed-titulo">Cortar trozos</h2><span id="ed-de" translate="no"></span></div>
+  <div class="conf-cuerpo">
+    <p class="ayuda">Arrastra sobre la onda para marcar lo que sobra y pulsa «Quitar trozo». Si te arrepientes, pulsa encima de un trozo quitado para recuperarlo.</p>
+    <div id="ed-ondas"><canvas id="ed-todo" aria-hidden="true"></canvas><canvas id="ed-onda" tabindex="0" role="application" aria-label="Onda del audio. Flechas para moverte, espacio para escuchar, Suprimir para quitar lo marcado"></canvas></div>
+    <div class="linea"><button type="button" class="play" id="ed-play"></button><span id="ed-tiempo"></span>
+      <button type="button" class="suave" id="ed-marcar"></button><button type="button" class="suave" id="ed-deshacer">Deshacer</button>
+      <span id="ed-zoom"><button type="button" class="suave" id="ed-menos" title="Alejar" aria-label="Alejar">−</button><button type="button" class="suave" id="ed-mas" title="Acercar" aria-label="Acercar">+</button></span></div>
+    <div class="linea ed-marca"><span id="ed-marcado" aria-live="polite"></span><div><button type="button" class="suave" id="ed-oir">Escuchar trozo</button><button type="button" class="principal" id="ed-quitar"></button></div></div>
+    <fieldset class="tono" id="ed-modo"><legend class="campo">Donde quites un trozo</legend>
+      <label><input type="radio" name="ed-hueco" value=""><span>Juntar lo que queda</span></label>
+      <label><input type="radio" name="ed-hueco" value="si"><span>Dejar silencio</span></label>
+      <p class="ayuda">Deja silencio si la pista tiene que seguir cuadrando con las demás o con un video.</p></fieldset>
+    <p id="ed-error" role="alert" hidden></p>
+  </div>
+  <div class="conf-pie"><button type="button" class="enlace" id="ed-cancelar">Cancelar</button><button type="button" class="principal" id="ed-guardar">Guardar</button></div>
+</dialog>
+<audio id="audio"></audio>
+<script src="ingles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

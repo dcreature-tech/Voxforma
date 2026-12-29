@@ -1,0 +1,27 @@
+# Nada de esto se sube: es de cada persona o lo descarga el instalador
+python/
+python_preparando*/
+python_viejo*/
+descargas/
+salidas/
+voces/
+voces RVC/
+temporales/
+pedidos/
+registro/
+ajustes.json
+LEEME.md
+TERMINAL.md
+modelos/voz/
+modelos/huellas/
+*.pth
+*.pt
+*.th
+*.ckpt
+*.onnx
+*.safetensors
+*.index
+*.bin
+*.exe
+*.parcial
+__pycache__/
