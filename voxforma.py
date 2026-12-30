@@ -496,6 +496,26 @@ def o_funciones(a):
     return {"funciones": f}, [f"{mostrar(EN.ORDENES, x['id']):10}" + (t("No instalada") if not x["instalada"] else t("Libera {b}", b=peso(x["libera"])) if x["libera"] else t("No libera espacio")) for x in f]
 
 
+def o_anadir_funcion(a):
+    f = al_espanol(EN.ORDENES, a.funcion)
+    api(f"funciones/{f}", metodo="POST")
+    dicho = None
+    while True:
+        e = api("estado")
+        x = e["descarga"]
+        if not x:
+            if f not in e["funciones"]:
+                raise Fallo(t("Se canceló la descarga."))
+            return {"funciones": e["funciones"]}, [t("La función «{x}» está lista.", x=mostrar(EN.ORDENES, f))]
+        if x["error"]:
+            raise Fallo(t(x["error"]))
+        p = int(x["hecho"] / x["total"] * 10) * 10 if x["total"] else 0
+        if p != dicho:
+            contar(t("Descargando {n} %", n=p))
+            dicho = p
+        time.sleep(1)
+
+
 def o_quitar_funcion(a):
     f = al_espanol(EN.ORDENES, a.funcion)
     seguro(a, t("la función «{x}» y los archivos que solo usa ella", x=mostrar(EN.ORDENES, f)))
@@ -746,7 +766,8 @@ def lector():
     orden("recargar", o_recargar, "volver a mirar voces y modelos")
     orden("abrir", o_abrir, "abrir la ventana")
     orden("funciones", o_funciones, "funciones instaladas y cuánto espacio libera quitar cada una")
-    orden("quitar-funcion", o_quitar_funcion, "quitar una función para liberar espacio; se vuelve a poner con el instalador", si).add_argument("funcion", choices=("inventar", "clonar", "convertir", "separar", "entrenar"))
+    orden("quitar-funcion", o_quitar_funcion, "quitar una función para liberar espacio", si).add_argument("funcion", choices=("inventar", "clonar", "convertir", "separar", "entrenar"))
+    orden("anadir-funcion", o_anadir_funcion, "descargar y volver a poner una función que falta").add_argument("funcion", choices=("inventar", "clonar", "convertir", "separar", "entrenar"))
     orden("cerrar", o_cerrar, "apagar Voxforma del todo")
     orden("lote", o_lote, "hacer varias órdenes seguidas").add_argument("lista", help="archivo de texto con una orden por línea, sin la palabra voxforma")
     return p

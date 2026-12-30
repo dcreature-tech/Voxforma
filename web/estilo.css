@@ -108,7 +108,10 @@ input[type=number]{width:78px}
 #funciones li{display:flex;gap:14px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--linea)}
 #funciones span{flex:1}
 #funciones small{color:var(--tenue);font-size:15px;font-variant-numeric:tabular-nums}
+#funciones li{flex-wrap:wrap}
 #funciones .suave{min-width:92px}
+#funciones .baja{flex:1 0 100%;height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
+#funciones .baja i{display:block;height:100%;background:var(--mango)}
 #funciones .seguro{color:var(--rosa-t);border-color:var(--rosa-t)}
 #dice-funciones{color:var(--texto)}
 #dice-funciones:empty{display:none}
@@ -165,11 +168,16 @@ dialog::backdrop{background:#0009}
 .conf-cuerpo{overflow-y:auto;padding:4px 26px 26px;display:grid;gap:24px;scrollbar-color:var(--borde) transparent}
 .conf-cuerpo .campo{margin:0 0 8px}
 .conf-cuerpo .linea{margin-top:0}
-#temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+#abrir-temas{display:flex;gap:11px;align-items:center;width:100%;padding:8px 13px 8px 11px;background:none;border:1px solid var(--borde);border-radius:6px;text-align:left}
+#abrir-temas:hover{background:var(--panel)}
+#abrir-temas span{flex:1}
+#abrir-temas svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--tenue)}
+#abrir-temas[aria-expanded=true] svg{transform:rotate(180deg)}
+#temas{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 #temas button{display:flex;gap:11px;align-items:center;padding:8px 11px;background:none;border:1px solid var(--borde);border-radius:6px;text-align:left}
 #temas button:hover{background:var(--panel)}
 #temas button[aria-checked=true]{border-color:var(--texto);box-shadow:inset 0 0 0 1px var(--texto)}
-#temas i{flex:none;width:38px;height:28px;border-radius:5px;border:1px solid #8888;background:linear-gradient(90deg,var(--fondo) 50%,var(--mango) 50% 75%,var(--rosa) 75%)}
+#temas i,#abrir-temas i{flex:none;width:38px;height:28px;border-radius:5px;border:1px solid #8888;background:linear-gradient(90deg,var(--fondo) 50%,var(--mango) 50% 75%,var(--rosa) 75%)}
 #temas span{line-height:1.25}
 #caja-negro{margin-top:14px}
 .principal{background:var(--mango);color:var(--tinta);border:0;border-radius:6px;padding:9px 24px;font-weight:700}

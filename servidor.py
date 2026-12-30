@@ -5,7 +5,7 @@ import hashlib, json, os, queue, re, secrets, shutil, socket, subprocess, sys, t
 from datetime import datetime
 from pathlib import Path
 from motores import formantes
-from motores.funciones import FUNCIONES, borrar_sobrantes, guardar_quitadas, instaladas, libera, quitadas, tarjeta_antigua
+from motores.funciones import FUNCIONES, borrar_sobrantes, descarga_de, guardar_quitadas, instaladas, libera, pendiente, quitadas, tarjeta_antigua
 from motores.idioma import idioma_sistema
 
 BASE = Path(__file__).resolve().parent
@@ -144,7 +144,7 @@ def cerrar_version_vieja():
     try:
         with urllib.request.urlopen(DIRECCION + "/api/estado", timeout=5) as r:
             e = json.load(r)
-        if "trabajo" not in e or e["trabajo"] or e.get("version") == VERSION:
+        if "trabajo" not in e or e["trabajo"] or (e.get("descarga") or {}).get("activa") or e.get("version") == VERSION:
             return False
         import psutil
         for c in psutil.net_connections("tcp"):
@@ -355,7 +355,7 @@ uvr = Motor("el separador", PYTHON, BASE / "motores/motor_uvr.py", SEPARAR if SE
 entrenador = Motor("el entrenador", PYTHON if (APPLIO / "rvc").is_dir() else None, BASE / "motores/motor_entrenar.py", APPLIO)
 MOTORES = (qwen, rvc, uvr, entrenador)
 if PROPIO and quitadas(BASE):       # por si Windows no dejo borrar algo al quitar una funcion
-    borrar_sobrantes(BASE, set(FUNCIONES) - quitadas(BASE))
+    borrar_sobrantes(BASE, set(FUNCIONES) - quitadas(BASE) | {pendiente(BASE)})
 
 
 def funciones_puestas():
@@ -1073,7 +1073,7 @@ def recargar_todo():
     """Vuelve a mirar voces y modelos; si el programa se actualizo mientras estaba abierto, lo reinicia."""
     huellas.clear()
     otro["visto"] = 0.0
-    if not trabajo and str(Path(__file__).stat().st_mtime_ns) != VERSION:
+    if not trabajo and not descarga.get("activa") and str(Path(__file__).stat().st_mtime_ns) != VERSION:
         subprocess.Popen([sys.executable, str(Path(__file__)), "--sin-ventana"], creationflags=SIN_VENTANA, cwd=str(BASE))
         return {"reinicia": True}
     return {"reinicia": False}
@@ -1083,7 +1083,7 @@ def recargar_todo():
 def ver_funciones():
     """Las cinco funciones, si estan instaladas y cuanto espacio devuelve quitar cada una."""
     hay = funciones_puestas()
-    return [{"id": f, "instalada": f in hay, "libera": libera(BASE, f) if PROPIO and f in hay else 0} for f in FUNCIONES]
+    return [{"id": f, "instalada": f in hay, "libera": libera(BASE, f) if PROPIO and f in hay else 0, "descarga": 0 if f in hay else descarga_de(BASE, f)} for f in FUNCIONES]
 
 
 @app.delete("/api/funciones/{f}")
@@ -1094,29 +1094,85 @@ def quitar_funcion(f: str):
             raise Problema("Voxforma está trabajando. Espera a que termine o cancélalo.")
         if not PROPIO or f not in hay:
             raise Problema("Esa función no está instalada.")
+        if descarga.get("activa"):
+            raise Problema("Espera a que termine la descarga, o cancélala.")
         if len(hay) == 1:
             raise Problema("Es la única función que queda. Para quitar Voxforma entero, ciérralo y borra su carpeta.")
         quedan = [x for x in hay if x != f]
         antes = libera(BASE, f)
         for m in MOTORES:       # pueden tener el modelo abierto
             m.matar()
-        guardar_quitadas(BASE, set(FUNCIONES) - set(quedan))
-        mal = borrar_sobrantes(BASE, quedan)
+        espera = pendiente(BASE)
+        guardar_quitadas(BASE, set(FUNCIONES) - set(quedan), espera)
+        mal = borrar_sobrantes(BASE, [*quedan, espera])
         huellas.clear()
     if mal:
         raise Problema("La función ya no está, pero Windows no dejó borrar todos sus archivos. Se borrarán la próxima vez que abras Voxforma.")
     return {"liberado": antes, "funciones": quedan}
 
 
+descarga = {}       # la funcion que se esta anadiendo: {funcion, activa, hecho, total, error}
+
+
+def ver_descarga():
+    """Como va, o la que quedo a medias la ultima vez."""
+    if descarga:
+        return {k: descarga[k] for k in ("funcion", "activa", "hecho", "total", "error")}
+    f = pendiente(BASE) if PROPIO else None
+    return {"funcion": f, "activa": False, "hecho": 0, "total": 0, "error": None} if f else None
+
+
 @app.post("/api/funciones/{f}")
 def anadir_funcion(f: str):
-    """Abre el instalador con esa funcion marcada: descarga solo lo que falta. Voxforma puede seguir abierto."""
-    instalador = BASE / "Instalar - Install.bat"
-    if f not in FUNCIONES or f in funciones_puestas():
-        raise Problema("Esa función ya está instalada.")
-    if not WINDOWS or not instalador.is_file():
-        raise Problema("No encuentro «Instalar - Install.bat» en la carpeta de Voxforma.")
-    subprocess.Popen(["cmd.exe", "/c", str(instalador)], cwd=str(BASE), env={**os.environ, "VOXFORMA_ANADIR": f}, creationflags=0x00000010)     # con su propia consola
+    """Descarga los modelos que le faltan a esa funcion, sin parar lo demas. Si se corta, al repetirlo sigue donde iba."""
+    from motores import instalar
+    with candado:
+        if f not in FUNCIONES or f in funciones_puestas():
+            raise Problema("Esa función ya está instalada.")
+        if descarga.get("activa"):
+            raise Problema("Espera a que termine la descarga, o cancélala.")
+        otra = pendiente(BASE)
+        fuera = set(FUNCIONES) - set(funciones_puestas())
+        guardar_quitadas(BASE, fuera, f)
+        if otra and otra != f:
+            borrar_sobrantes(BASE, set(FUNCIONES) - fuera | {f})
+        instalar.ES = AJUSTES["idioma"] == "es"
+        obra = instalar.Instalacion(BASE, [f], lambda **k: descarga.update({c: k[c] for c in ("hecho", "total") if c in k}))
+        descarga.clear()
+        descarga.update(funcion=f, activa=True, hecho=0, total=0, error=None, obra=obra)
+
+    def bajar():
+        try:
+            instalar.despierto(True)
+            obra.solo_modelos(f)
+            with candado:
+                guardar_quitadas(BASE, quitadas(BASE) - {f})
+                huellas.clear()
+                descarga.clear()
+        except instalar.Parado:
+            with candado:
+                guardar_quitadas(BASE, quitadas(BASE))
+                borrar_sobrantes(BASE, funciones_puestas())
+                descarga.clear()
+        except Exception as e:
+            print("Al añadir una funcion:", repr(e))
+            descarga.update(activa=False, error=str(e) if isinstance(e, instalar.Fallo) else f"Algo falló: {e}")
+        finally:
+            instalar.despierto(False)
+    threading.Thread(target=bajar, daemon=True).start()
+    return {"ok": True}
+
+
+@app.post("/api/cancelar-descarga")
+def cancelar_descarga():
+    """Para la descarga y borra lo que se habia bajado."""
+    if descarga.get("activa"):
+        descarga["obra"].parar.set()
+    else:
+        with candado:
+            descarga.clear()
+            guardar_quitadas(BASE, quitadas(BASE))
+            borrar_sobrantes(BASE, funciones_puestas())
     return {"ok": True}
 
 
@@ -1129,7 +1185,7 @@ def estado():
         t["segundos"] = int(time.time() - t["inicio"])
         t.pop("cancelar", None)
     return {"trabajo": t or None, "error": ultimo["error"], "resultados": ultimo["resultados"], "otro_servidor": otro_servidor(),
-            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "funciones": funciones_puestas(), "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
+            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "funciones": funciones_puestas(), "descarga": ver_descarga(), "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
 
 
 @app.get("/api/trabajo/{numero}")
@@ -1558,7 +1614,7 @@ def vigilar():
         if trabajo:
             continue
         ahora = time.time()
-        if ahora - ultima_visita > 300 and not AJUSTES["fondo"]:
+        if ahora - ultima_visita > 300 and not descarga.get("activa") and not AJUSTES["fondo"]:
             for m in MOTORES:
                 m.matar()
             os._exit(0)
@@ -1610,7 +1666,7 @@ def buzon():
                 if edad > 3600:             # quedo de otro dia: ya no se hace
                     os.replace(f, f.with_suffix(".caducado"))
                     continue
-                if not trabajo and str(Path(__file__).stat().st_mtime_ns) != VERSION:      # se actualizo: lo hara la version nueva
+                if not trabajo and not descarga.get("activa") and str(Path(__file__).stat().st_mtime_ns) != VERSION:      # se actualizo: lo hara la version nueva
                     recargar_todo()
                     time.sleep(15)
                     continue

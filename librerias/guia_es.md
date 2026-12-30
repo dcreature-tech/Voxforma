@@ -25,7 +25,8 @@ voxforma ajustes tema=lavanda negro=si
 voxforma estado | voces | modelos | audios | ajustes | cancelar | terminar | soltar-gpu | recargar | abrir | cerrar
 voxforma lote ordenes.txt
 voxforma funciones      (las instaladas y lo que ocupa cada una)
-voxforma quitar-funcion clonar --si      (para volver a ponerla: Ajustes, Añadir)
+voxforma quitar-funcion clonar --si
+voxforma anadir-funcion clonar      (la descarga otra vez)
 ```
 
 - Un AUDIO puede ser un archivo, `ultimo`, o el identificador que da `voxforma audios` (con `--pista N` si tiene varias).

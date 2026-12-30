@@ -108,12 +108,11 @@ def ya_puestas(base):
 
 def elegidas_antes(base):
     """Que marcar al abrir: lo que se eligio si quedo a medias, lo que hay si ya esta instalado, o todo."""
-    pedida = {os.environ.get("VOXFORMA_ANADIR")} & set(FUNCIONES)       # se pulso «Anadir» en los ajustes de Voxforma
     try:
-        return pedida | {g for g in json.loads((Path(base) / "registro/elegido.json").read_text(encoding="utf-8")) if g in FUNCIONES}
+        return {g for g in json.loads((Path(base) / "registro/elegido.json").read_text(encoding="utf-8")) if g in FUNCIONES}
     except (OSError, ValueError, TypeError):
         pass
-    return pedida | ya_puestas(base) or set(FUNCIONES)
+    return ya_puestas(base) or set(FUNCIONES)
 
 
 # ---------------------------------------------------------------- trabajo
@@ -224,8 +223,8 @@ class Instalacion:
             fallos = 0 if q.is_file() and q.stat().st_size > antes + (5 << 20) else fallos + 1
             self.registro.write(f"{time.strftime('%H:%M:%S')} {nombre}: {motivo} ({url})\n")
             if fallos >= 8:
-                raise Fallo(d(f"No se pudo descargar {nombre}: {motivo}. Revisa la conexión a internet y pulsa Reintentar: sigue donde iba.",
-                              f"{nombre} could not be downloaded: {motivo}. Check your internet connection and press Retry: it continues where it left off."))
+                raise Fallo(d(f"No se pudo descargar {nombre}: {motivo}. Revisa la conexión a internet y vuelve a intentarlo: sigue donde iba.",
+                              f"{nombre} could not be downloaded: {motivo}. Check your internet connection and try again: it continues where it left off."))
             self.contar(archivo=d("Reintentando ", "Retrying ") + nombre)
             for _ in range(min(20, 2 ** fallos)):
                 self.vigilar()
@@ -244,10 +243,13 @@ class Instalacion:
     def gemela(self, p):
         """Otro archivo ya instalado y comprobado con el mismo contenido, o None."""
         for x in PIEZAS:
-            r, a = self.ruta(x), self.apuntes.get(x["destino"])
-            if x["sha256"] == p["sha256"] and x["destino"] != p["destino"] and a and r.is_file():
+            r = self.ruta(x)
+            if x["sha256"] == p["sha256"] and x["destino"] != p["destino"] and r.is_file():
                 s = r.stat()
-                if a == [p["sha256"], s.st_size, int(s.st_mtime)]:
+                if self.apuntes.get(x["destino"]) == [p["sha256"], s.st_size, int(s.st_mtime)]:
+                    return r
+                if s.st_size == p["bytes"] and self.comprobar(r, p["sha256"]):
+                    self.apuntar(x["destino"], x, r)
                     return r
 
     def juntar(self, p, r):
@@ -410,10 +412,7 @@ class Instalacion:
             self.registro.write(f"Visual C++: {e}\n")
         raise Fallo(d(f"Falta Visual C++ de Microsoft. Instálalo desde {VC} y pulsa Reintentar.", f"Microsoft Visual C++ is missing. Install it from {VC} and press Retry."))
 
-    def todo(self):
-        fallo = problema_carpeta(self.base)
-        if fallo:
-            raise Fallo(fallo)
+    def abrir_registro(self):
         try:
             (self.base / "registro").mkdir(parents=True, exist_ok=True)
             self.registro = open(self.base / "registro/instalacion.txt", "a", encoding="utf-8", buffering=1)
@@ -423,6 +422,27 @@ class Instalacion:
             self.apuntes = json.loads((self.base / "registro/instalado.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
+
+    def solo_modelos(self, funcion):
+        """Descarga los modelos que le faltan a esa funcion, con Voxforma abierto. Lo usa «Anadir» en Ajustes."""
+        self.piezas = [p for p in self.piezas if funcion in p.get("para", ()) and not (self.ruta(p).is_file() and self.ruta(p).stat().st_size == p["bytes"])]
+        self.repetidas = {p["destino"] for p in self.piezas for x in PIEZAS if x["sha256"] == p["sha256"] and x is not p and self.ruta(x).is_file()}      # ya estan en otra carpeta
+        self.total, self.ssl = sum(self.peso(p) for p in self.piezas), confianza()
+        self.abrir_registro()
+        try:
+            hay, libre = (self.falta()[0], disco_libre(self.base))
+            if libre < hay + (200 << 20):
+                raise Fallo(d(f"No hay espacio: hacen falta {tamano(hay)} y quedan {tamano(libre)}.", f"Not enough space: {tamano(hay)} are needed and {tamano(libre)} are free."))
+            for p in self.piezas:
+                self.bajar(p)
+        finally:
+            self.registro.close()
+
+    def todo(self):
+        fallo = problema_carpeta(self.base)
+        if fallo:
+            raise Fallo(fallo)
+        self.abrir_registro()
         self.ssl = confianza()
         (self.base / "registro/elegido.json").write_text(json.dumps(sorted(self.funciones)), encoding="utf-8")
         guardar_quitadas(self.base, set(FUNCIONES) - self.funciones)

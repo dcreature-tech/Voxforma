@@ -127,19 +127,44 @@ function ponerFunciones(lista) {
 }
 const NOMBRES = {inventar: 'Inventar', clonar: 'Clonar', convertir: 'Convertir', separar: 'Separar', entrenar: 'Entrenar'};
 const peso = b => b >= 1e9 ? `${decimal(b / 1e9)} GB` : `${Math.round(b / 1e6)} MB`;
+let bajando = null;      // {funcion, activa, hecho, total, error}: lo que se esta anadiendo, o lo que quedo a medias
 async function pintarFunciones() {
-  const lista = await api('funciones'), quedan = lista.filter(f => f.instalada).length;
+  const lista = await api('funciones'), quedan = lista.filter(f => f.instalada).length, ocupado = bajando && bajando.activa;
   $('#funciones').replaceChildren(...lista.map(f => {
-    const b = el('button', {type: 'button', className: 'suave', textContent: f.instalada ? T('Quitar') : T('Añadir')}), n = T(NOMBRES[f.id]);
-    b.setAttribute('aria-label', T(f.instalada ? 'Quitar {n}' : 'Añadir {n}', {n}));
-    if (f.instalada) { b.disabled = quedan === 1; confirmar(b, '¿Quitar?', async () => {
-      b.disabled = true; decirFunciones(T('Quitando {n}…', {n}));
-      try { const r = await api('funciones/' + f.id, {method: 'DELETE'}); decirFunciones(r.liberado ? T('{n} ya no está. Se liberaron {b}.', {n, b: peso(r.liberado)}) : T('{n} ya no está.', {n})); }
-      catch (e) { decirFunciones(e.message); }
-      await mirar(); await pintarFunciones(); }); }
-    else b.onclick = async () => { try { await api('funciones/' + f.id, {method: 'POST'}); decirFunciones(T('Se abrió el instalador. Pulsa Instalar y, cuando termine, {n} aparecerá aquí.', {n})); } catch (e) { decirFunciones(e.message); } };
-    return el('li', {}, el('span', {textContent: n}), el('small', {textContent: !f.instalada ? T('No instalada') : f.libera ? T('Libera {b}', {b: peso(f.libera)}) : T('No libera espacio')}), b);
+    const n = T(NOMBRES[f.id]), mia = bajando && bajando.funcion === f.id && !f.instalada, dice = el('small'), li = el('li', {}, el('span', {textContent: n}), dice);
+    const boton = (texto, ayuda) => { const b = el('button', {type: 'button', className: 'suave', textContent: T(texto)}); b.setAttribute('aria-label', T(ayuda, {n})); li.append(b); return b; };
+    const anadir = async () => { try { decirFunciones(''); await api('funciones/' + f.id, {method: 'POST'}); await mirar(); await pintarFunciones(); } catch (e) { decirFunciones(e.message); } };
+    const dejar = async () => { try { await api('cancelar-descarga', {method: 'POST'}); decirFunciones(''); } catch (e) { decirFunciones(e.message); } await mirar(); await pintarFunciones(); };
+    if (f.instalada) {
+      dice.textContent = f.libera ? T('Libera {b}', {b: peso(f.libera)}) : T('No libera espacio');
+      const b = boton('Quitar', 'Quitar {n}'); b.disabled = quedan === 1 || ocupado;
+      confirmar(b, '¿Quitar?', async () => {
+        b.disabled = true; decirFunciones(T('Quitando {n}…', {n}));
+        try { const r = await api('funciones/' + f.id, {method: 'DELETE'}); decirFunciones(r.liberado ? T('{n} ya no está. Se liberaron {b}.', {n, b: peso(r.liberado)}) : T('{n} ya no está.', {n})); }
+        catch (e) { decirFunciones(e.message); }
+        await mirar(); await pintarFunciones(); });
+    } else if (mia && ocupado) {
+      dice.id = 'va-descarga'; li.append(el('div', {className: 'baja'}, el('i', {id: 'barra-descarga'}))); boton('Cancelar', 'Cancelar la descarga de {n}').onclick = dejar; li.insertBefore(li.lastChild, li.children[2]);
+    } else if (mia) {
+      dice.textContent = T('A medias'); boton('Continuar', 'Continuar la descarga de {n}').onclick = anadir; boton('Descartar', 'Descartar la descarga de {n}').onclick = dejar;
+    } else { dice.textContent = T('Descarga {b}', {b: peso(f.descarga)}); const b = boton('Añadir', 'Añadir {n}'); b.disabled = ocupado; b.onclick = anadir; }
+    return li;
   }));
+  pintarBarra();
+}
+function pintarBarra() {
+  const c = $('#va-descarga'); if (!c || !bajando) return; const {hecho, total} = bajando;
+  c.textContent = !total ? T('Preparando la descarga…') : hecho >= total ? T('Comprobando…') : T('{a} de {b}', {a: peso(hecho), b: peso(total)}); $('#barra-descarga').style.width = (total ? hecho / total * 100 : 0) + '%';
+}
+/* llega cada segundo con el estado; solo se vuelve a pintar la lista si empieza, acaba o falla */
+function pintarDescarga(d, lista) {
+  const antes = bajando, llave = x => x ? x.funcion + x.activa + x.error : ''; bajando = d;
+  if (!$('#config').open) return;
+  if (llave(antes) !== llave(d)) {
+    if (antes && antes.activa && !d && lista.includes(antes.funcion)) decirFunciones(T('{n} ya está listo.', {n: T(NOMBRES[antes.funcion])}));
+    if (d && d.error) decirFunciones(T(d.error));
+    pintarFunciones().catch(() => {});
+  } else pintarBarra();
 }
 const decirFunciones = t => { $('#dice-funciones').textContent = t; };
 
@@ -656,6 +681,7 @@ function redibujar() { medidas(); pintarCinta(); pintarCorte(); ondas(); pintarE
 function pintarConfig() {
   for (const k of ['idioma', 'texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.checked = i.value === String(AJUSTES[k]));
   $$('[data-tema-op]').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.temaOp === AJUSTES.tema); });
+  const op = $(`[data-tema-op="${AJUSTES.tema}"]`), caja = $('#abrir-temas'); caja.querySelector('i').replaceWith(op.querySelector('i').cloneNode()); caja.querySelector('span').textContent = op.querySelector('span').textContent;
   $('#c-negro').checked = AJUSTES.negro; $('#ayuda-negro').textContent = T('Los colores del tema quedan solo en los botones y los detalles.') + (document.documentElement.dataset.tema === 'claro' ? ' ' + T('Con el tema claro no hace nada.') : '');
   $('#c-sonido').checked = AJUSTES.sonido; $('#c-fondo').checked = AJUSTES.fondo; $('#c-soltar').value = AJUSTES.soltar;
 }
@@ -666,7 +692,7 @@ function cambiarIdioma() {
 }
 const SOLTAR = 'Suéltala antes de abrir un juego u otro programa que la use. El siguiente audio tardará un poco más en empezar.';
 const ajustar = intentar(async d => { const antes = AJUSTES.idioma; Object.assign(AJUSTES, await api('ajustes', {json: d})); aplicarAjustes(); if (antes !== AJUSTES.idioma) { await cambiarIdioma(); pintarConfig(); decirFunciones(''); await pintarFunciones(); } });
-$('#abrir-config').onclick = () => { pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
+$('#abrir-config').onclick = () => { verTemas(false); pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
 if (APOYO) {
   $('#caja-apoyo').hidden = false; $('#ir-apoyo').href = APOYO; $('#ver-apoyo').textContent = APOYO.replace(/^https:\/\/(www\.)?/, '');
   $('#abrir-apoyo').onclick = () => { $('#ir-apoyo').textContent = T('Donar con {n}', {n: /paypal/.test(APOYO) ? 'PayPal' : /ko-fi/.test(APOYO) ? 'Ko-fi' : 'GitHub'}); $('#apoyo').showModal(); };
@@ -676,7 +702,9 @@ if (APOYO) {
 $('#cerrar-config').onclick = () => $('#config').close();
 $('#config').onclick = e => { if (e.target === $('#config')) $('#config').close(); };
 for (const k of ['idioma', 'texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.onchange = () => ajustar({[k]: k === 'texto' ? +i.value : i.value}));
-$$('[data-tema-op]').forEach(b => b.onclick = () => ajustar({tema: b.dataset.temaOp}));
+const verTemas = si => { $('#temas').hidden = !si; $('#abrir-temas').setAttribute('aria-expanded', si); };
+$('#abrir-temas').onclick = () => { verTemas($('#temas').hidden); if (!$('#temas').hidden) $('#temas').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); };
+$$('[data-tema-op]').forEach(b => b.onclick = () => { ajustar({tema: b.dataset.temaOp}); verTemas(false); $('#abrir-temas').focus(); });
 $('#c-negro').onchange = () => ajustar({negro: $('#c-negro').checked});
 $('#c-sonido').onchange = () => { if ($('#c-sonido').checked) campana(); ajustar({sonido: $('#c-sonido').checked}); };
 $('#c-fondo').onchange = () => ajustar({fondo: $('#c-fondo').checked});
@@ -718,6 +746,7 @@ async function mirar() {
   versionVista = s.version; $('#caja-solo').hidden = !s.huellas; webVista ||= s.web;
   avisar('otro', s.otro_servidor ? T('El otro servidor de Qwen3-TTS está abierto y ocupa la tarjeta gráfica. Cierra su ventana negra para que Voxforma no se quede sin memoria.') : null, true);
   avisar('faltan', s.faltan.length ? T('Falta {n}. Puede que se haya movido o borrado algo de la carpeta Voxforma.', {n: s.faltan.map(x => T(x)).join(', ')}) : null, true);
+  pintarDescarga(s.descarga, s.funciones);
   if (ponerFunciones(s.funciones)) { await recargar(); await cargarResultados(); if ($('#config').open) await pintarFunciones(); }
   const antes = est.trabajo, idEnt = (est.entreno || {}).id; est.trabajo = s.trabajo; est.entreno = s.entreno;
   if (!vistoEnt) { vistoEnt = true; if (s.entreno && s.entreno.fase === 'preparado') { est.ent = s.entreno.lista; $('#limpiar-ent').checked = s.entreno.limpiar; $('#solo-ent').checked = s.entreno.solo; } } // la ventana se volvio a abrir

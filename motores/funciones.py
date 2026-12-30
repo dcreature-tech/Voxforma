@@ -20,10 +20,19 @@ def quitadas(base):
         return set()
 
 
-def guardar_quitadas(base, lista):
+def pendiente(base):
+    """La funcion que se empezo a anadir desde Ajustes y todavia no termino de descargarse, o None."""
+    try:
+        f = json.loads((Path(base) / "funciones.json").read_text(encoding="utf-8")).get("pendiente")
+        return f if f in FUNCIONES else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def guardar_quitadas(base, lista, pendiente=None):
     r = Path(base) / "funciones.json"
     q = r.with_suffix(".tmp")
-    q.write_text(json.dumps({"quitadas": sorted(lista)}), encoding="utf-8")
+    q.write_text(json.dumps({"quitadas": sorted(lista), **({"pendiente": pendiente} if pendiente else {})}), encoding="utf-8")
     os.replace(q, r)
 
 
@@ -49,12 +58,24 @@ def libera(base, funcion):
     return ocupan(r for r in sobran(base, [f for f in hay if f != funcion]) if r not in antes)
 
 
+def descarga_de(base, funcion):
+    """Lo que habria que bajar para anadirla: ni lo que ya esta ni lo que esta igual en otra carpeta."""
+    base, tengo = Path(base), {p["sha256"] for p in MODELOS if (Path(base) / p["destino"]).is_file()}
+    return sum(p["bytes"] for p in MODELOS if funcion in p["para"] and not p.get("a_pedido") and p["sha256"] not in tengo)
+
+
 def borrar_sobrantes(base, quedan):
     """Borra lo que ya no usa nadie. Devuelve lo que Windows no dejo borrar."""
     mal = []
     for f, c in CARPETA.items():
         if f not in quedan:
             shutil.rmtree(Path(base) / c, ignore_errors=True)
+    for p in MODELOS:
+        if not set(quedan) & set(p["para"]):       # descargas que quedaron a medias
+            try:
+                (Path(base) / (p["destino"] + ".parcial")).unlink(missing_ok=True)
+            except OSError:
+                pass
     for r in sobran(base, quedan):
         try:
             r.unlink()
