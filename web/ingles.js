@@ -48,6 +48,9 @@ const EN = {
   'Hace que la voz suene más femenina o más masculina sin cambiar las notas, así que sigue afinada con la música.': 'Makes the voice sound more feminine or more masculine without changing the notes, so it stays in tune with the music.',
   'Si la subes mucho, se parecerá menos a la voz elegida.': 'If you raise it a lot, it will sound less like the chosen voice.',
   'Inventar y Clonar no están instalados. Para añadirlos, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Create and Clone are not installed. To add them, close Voxforma and open “Instalar - Install.bat” in its folder.',
+  'Clonar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Clone is not installed. To add it, close Voxforma and open “Instalar - Install.bat” in its folder.',
+  'Inventar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Create is not installed. To add it, close Voxforma and open “Instalar - Install.bat” in its folder.',
+  'Para inventar con textos de más de 600 caracteres hace falta tener también Clonar. Acorta el texto, o añade Clonar con «Instalar - Install.bat».': 'Creating with texts of more than 600 characters also needs Clone. Shorten the text, or add Clone with “Instalar - Install.bat”.',
   'Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.': 'Another audio was prepared for training in the meantime. Prepare yours again.', 'Voxforma se reinició y ese trabajo ya no está.': 'Voxforma restarted and that job is gone.',
   'Otro programa está usando ese audio. Ciérralo y vuelve a borrarlo.': 'Another program is using that audio. Close it and delete it again.',
   // separar

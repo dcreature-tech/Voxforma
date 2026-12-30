@@ -25,8 +25,8 @@ En Ajustes están el idioma (español o inglés), 20 temas, el fondo negro puro,
 |---|---|
 | **Sistema** | Windows 10 u 11 de 64 bits |
 | **Tarjeta gráfica** | NVIDIA, mejor con 8 GB de memoria o más, con el controlador actualizado. Sin ella no funcionará bien |
-| **Espacio libre** | Unos 22 GB durante la instalación. Sin Inventar y Clonar, unos 9 GB menos |
-| **Internet** | Solo para instalar: baja unos 15 GB |
+| **Espacio libre** | Unos 21 GB durante la instalación. Clonar e Inventar se eligen por separado: sin uno de ellos hacen falta unos 4 GB menos; sin los dos, unos 8 GB menos |
+| **Internet** | Solo para instalar: baja unos 14 GB |
 | **Navegador** | Edge (ya viene con Windows) o Chrome, para mostrar la ventana |
 
 No hace falta instalar Python, Applio, Qwen3-TTS ni Ultimate Vocal Remover.
@@ -35,7 +35,7 @@ No hace falta instalar Python, Applio, Qwen3-TTS ni Ultimate Vocal Remover.
 
 1. [Descarga el `.zip`](https://github.com/dcreature-tech/Voxforma/archive/refs/heads/main.zip) (o botón verde **Code** y **Download ZIP**) y descomprímelo entero: clic derecho, **Extraer todo**.
 2. Abre **Instalar - Install.bat**. Si Windows avisa de que no conoce el programa, pulsa **Más información** y **Ejecutar de todas formas**.
-3. Elige la carpeta y pulsa **Instalar**. Baja unos 15 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
+3. Elige la carpeta, marca si quieres Clonar, Inventar o los dos, y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
 
 Al terminar queda un acceso directo en el escritorio. Para poner una versión nueva, haz lo mismo sobre la misma carpeta: solo baja lo que falte y no toca tus voces ni tus audios. Para quitarlo, borra la carpeta.
 
@@ -79,6 +79,8 @@ Guía completa: [librerias/guia_es.md](librerias/guia_es.md).
 ## Si algo falla
 
 - **Windows no deja abrir el instalador:** no está firmado. Pulsa **Más información** y **Ejecutar de todas formas**.
+- **Añadir Clonar o Inventar después:** cierra Voxforma, abre **Instalar - Install.bat** en su carpeta y marca lo que falta. Inventar, sin Clonar, solo admite textos de hasta 600 caracteres.
+- **Liberar espacio:** si no usas Inventar, cierra Voxforma y borra `modelos\voz\VoiceDesign`. Si no usas Clonar, borra `modelos\voz\Base`.
 - **La descarga se corta:** abre otra vez **Instalar - Install.bat**. Sigue donde iba.
 - **«No encuentro una tarjeta NVIDIA»:** instala el controlador desde nvidia.com y vuelve a intentarlo.
 - **Falta memoria de la tarjeta:** cierra juegos y otros programas que la usen.

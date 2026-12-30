@@ -5,11 +5,11 @@ Une en una sola ventana lo que hacían Qwen3-TTS, Applio (RVC) y Ultimate Vocal 
 
 ## Instalar
 
-Hace falta Windows 10 u 11 de 64 bits, una tarjeta gráfica **NVIDIA** (mejor con 8 GB o más), unos 22 GB libres e internet solo para instalar.
+Hace falta Windows 10 u 11 de 64 bits, una tarjeta gráfica **NVIDIA** (mejor con 8 GB o más), unos 21 GB libres (menos si no instalas Clonar o Inventar) e internet solo para instalar.
 
 1. Descarga el `.zip` de Voxforma (botón verde **Code** y luego **Download ZIP**) y descomprímelo entero.
 2. Abre **Instalar - Install.bat**. Si Windows avisa de que no conoce el programa, pulsa **Más información** y **Ejecutar de todas formas**.
-3. Elige la carpeta y pulsa **Instalar**. Baja unos 15 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
+3. Elige la carpeta, marca si quieres Clonar, Inventar o los dos, y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
 
 Al terminar queda un acceso directo en el escritorio. Para poner una versión nueva, haz lo mismo sobre la misma carpeta: solo baja lo que falte y no toca tus voces ni tus audios. Para quitarlo, borra la carpeta.
 

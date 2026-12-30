@@ -342,11 +342,16 @@ class Motor:
 
 
 PYTHON = str(Path(sys.executable).with_name("python.exe")) if WINDOWS else sys.executable
-qwen = Motor("el motor de voz", PYTHON if (MODELOS_VOZ / "Base").is_dir() else None, Path(os.environ.get("VOXFORMA_MOTOR_QWEN", BASE / "motores/motor_qwen.py")), MODELOS_VOZ)
+qwen = Motor("el motor de voz", PYTHON if MODELOS_VOZ.is_dir() and any(MODELOS_VOZ.glob("*/*.safetensors")) else None, Path(os.environ.get("VOXFORMA_MOTOR_QWEN", BASE / "motores/motor_qwen.py")), MODELOS_VOZ)
 rvc = Motor("el cambio de voz", (PYTHON if PROPIO else primero_que_exista(APPLIO / "env/python.exe")) if (APPLIO / "rvc").is_dir() else None, BASE / "motores/motor_rvc.py", APPLIO)
 uvr = Motor("el separador", PYTHON, BASE / "motores/motor_uvr.py", SEPARAR if SEPARAR and SEPARAR.is_dir() else UVR)
 entrenador = Motor("el entrenador", PYTHON if (APPLIO / "rvc/models/pretraineds").is_dir() else None, BASE / "motores/motor_entrenar.py", APPLIO)
 MOTORES = (qwen, rvc, uvr, entrenador)
+MODELO_VOZ = {"clonar": "Base", "inventar": "VoiceDesign"}       # se instalan por separado
+
+
+def voz_instalada(tipo):
+    return any((MODELOS_VOZ / MODELO_VOZ[tipo]).glob("*.safetensors"))
 
 
 def dejar_solo(motor):
@@ -602,6 +607,10 @@ def anotar(d):
     ultimo["resultados"].append(d["id"])
 
 
+SIN_INSTALAR = {"clonar": "Clonar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.",
+                "inventar": "Inventar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta."}
+
+
 def preparar_pedido(p):
     """Revisa todo antes de empezar, para avisar de los errores enseguida."""
     t = {"tipo": p.get("tipo")}
@@ -641,6 +650,8 @@ def preparar_pedido(p):
         return t
     if t["tipo"] not in ("inventar", "clonar"):
         raise Problema("Pedido no válido.")
+    if not voz_instalada(t["tipo"]):
+        raise Problema(SIN_INSTALAR[t["tipo"]])
     t["texto"] = str(p.get("texto") or "").strip()
     if not t["texto"]:
         raise Problema("Escribe lo que tiene que decir la voz.")
@@ -652,6 +663,8 @@ def preparar_pedido(p):
         t["descripcion"] = str(p.get("descripcion") or "").strip()
         if not t["descripcion"]:
             raise Problema("Describe cómo suena la voz.")
+        if len(t["texto"]) > 600 and not voz_instalada("clonar"):       # el motor clona el resto de un texto largo a partir del primer trozo
+            raise Problema("Para inventar con textos de más de 600 caracteres hace falta tener también Clonar. Acorta el texto, o añade Clonar con «Instalar - Install.bat».")
         t["versiones"] = min(3, max(1, int(p.get("versiones") or 1)))
         return t
     r = p.get("referencia") or {}
@@ -1064,7 +1077,7 @@ def estado():
         t["segundos"] = int(time.time() - t["inicio"])
         t.pop("cancelar", None)
     return {"trabajo": t or None, "error": ultimo["error"], "resultados": ultimo["resultados"], "otro_servidor": otro_servidor(),
-            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
+            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "sin_instalar": [m for m in MODELO_VOZ if not voz_instalada(m)], "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
 
 
 @app.get("/api/trabajo/{numero}")

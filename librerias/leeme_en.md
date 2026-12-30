@@ -5,11 +5,11 @@ It brings together in one window what Qwen3-TTS, Applio (RVC) and Ultimate Vocal
 
 ## Install
 
-You need 64-bit Windows 10 or 11, an **NVIDIA** graphics card (8 GB or more is best), about 22 GB of free space, and internet only to install.
+You need 64-bit Windows 10 or 11, an **NVIDIA** graphics card (8 GB or more is best), about 21 GB of free space (less if you leave out Clone or Create), and internet only to install.
 
 1. Download the Voxforma `.zip` (green **Code** button, then **Download ZIP**) and extract all of it.
 2. Open **Instalar - Install.bat**. If Windows warns that it does not recognize the app, click **More info** and **Run anyway**.
-3. Choose the folder and press **Install**. It downloads about 15 GB. If it is interrupted, open it again and it continues where it left off.
+3. Choose the folder, tick Clone, Create or both, and press **Install**. With everything, it downloads about 14 GB. If it is interrupted, open it again and it continues where it left off.
 
 A shortcut is left on your desktop. To update, do the same over the same folder: it only downloads what is missing and leaves your voices and audio alone. To remove it, delete the folder.
 

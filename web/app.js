@@ -112,7 +112,12 @@ function modo(m, quedarse) {
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.modo === m));
   $$('[data-en]').forEach(s => s.hidden = !s.dataset.en.split(' ').includes(m));
   $('#pregunta-applio').textContent = m === 'convertir' ? T('¿A qué voz?') : T('¿Cambiarla por una de tus voces?');
-  pintarApplio(); pintarMusica(); pintarEntreno(); pintarCinta(); if (m === 'clonar') pintarCorte();
+  pintarApplio(); pintarMusica(); pintarEntreno(); pintarCinta(); avisarInstalar(); if (m === 'clonar') pintarCorte();
+}
+/* Inventar y Clonar se instalan por separado: solo se avisa en la pestaña del que falta */
+function avisarInstalar() {
+  const f = est.sinInstalar || [];
+  avisar('sininstalar', f.length === 1 && f[0] === est.modo ? T(est.modo === 'clonar' ? 'Clonar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.' : 'Inventar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.') : null, true);
 }
 
 /* separar */
@@ -689,6 +694,7 @@ async function mirar() {
   versionVista = s.version; $('#caja-solo').hidden = !s.huellas; webVista ||= s.web;
   avisar('otro', s.otro_servidor ? T('El otro servidor de Qwen3-TTS está abierto y ocupa la tarjeta gráfica. Cierra su ventana negra para que Voxforma no se quede sin memoria.') : null, true);
   avisar('faltan', s.faltan.length === 1 && s.faltan[0] === 'el motor de voz' ? T('Inventar y Clonar no están instalados. Para añadirlos, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.') : s.faltan.length ? T('Falta {n}. Puede que se haya movido o borrado algo de la carpeta Voxforma.', {n: s.faltan.map(x => T(x)).join(', ')}) : null, true);
+  est.sinInstalar = s.sin_instalar; avisarInstalar();
   const antes = est.trabajo, idEnt = (est.entreno || {}).id; est.trabajo = s.trabajo; est.entreno = s.entreno;
   if (!vistoEnt) { vistoEnt = true; if (s.entreno && s.entreno.fase === 'preparado') { est.ent = s.entreno.lista; $('#limpiar-ent').checked = s.entreno.limpiar; $('#solo-ent').checked = s.entreno.solo; } } // la ventana se volvio a abrir
   if (!antes !== !s.trabajo) pintarCinta();

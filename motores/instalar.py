@@ -13,6 +13,7 @@ OCULTO = {"creationflags": 0x08000000} if WINDOWS else {}
 PIEZAS = json.loads((ORIGEN / "motores/piezas.json").read_text(encoding="utf-8"))
 PROGRAMA = ("servidor.py", "voxforma.py", "voxforma.cmd", "voxforma.ico", "web", "motores", "librerias", "modelos", "README.md", "LICENSE", "TERCEROS.md",
             "Instalar - Install.bat", "Abrir Voxforma.bat", "Crear acceso directo en el escritorio.bat")
+VOCES = {"clonar": "Base", "inventar": "VoiceDesign"}      # cada funcion y la carpeta de su modelo
 LARGO = 90              # con carpetas mas largas, Windows no puede crear algunos archivos de PyTorch
 VC = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 
@@ -96,15 +97,32 @@ def disco_libre(c):
     return shutil.disk_usage(c).free
 
 
+def voces_elegidas(base):
+    """Que marcar al abrir: lo que se eligio si quedo a medias, lo que hay si ya esta instalado, o todo."""
+    base = Path(base)
+    try:
+        return {g for g in json.loads((base / "registro/elegido.json").read_text(encoding="utf-8")) if g in VOCES}
+    except (OSError, ValueError, TypeError):
+        pass
+    if (base / "python/voxforma.txt").is_file():
+        return {g for g, c in VOCES.items() if (base / "modelos/voz" / c / "model.safetensors").is_file()}
+    return set(VOCES)
+
+
 # ---------------------------------------------------------------- trabajo
 class Instalacion:
     def __init__(self, base, grupos, contar=lambda **k: None):
         self.base, self.grupos, self.contar, self.parar = Path(base), {"librerias", *grupos}, contar, threading.Event()
         self.piezas = [p for p in PIEZAS if p["grupo"] in self.grupos]
-        self.total, self.hecho = sum(p["bytes"] for p in self.piezas), 0
+        vistas = set()          # los dos modelos de voz comparten archivos: cada uno se descarga y ocupa una sola vez
+        self.repetidas = {p["destino"] for p in self.piezas if p["sha256"] in vistas or vistas.add(p["sha256"])}
+        self.total, self.hecho = sum(self.peso(p) for p in self.piezas), 0
         self.ssl, self.registro, self.apuntes = confianza(), None, {}
 
     # ---- cuanto falta
+    def peso(self, p):
+        return 0 if p["destino"] in self.repetidas else p["bytes"]
+
     def ruta(self, p):
         return self.base / "descargas" / p["destino"] if p["grupo"] == "librerias" else self.base / p["destino"]
 
@@ -124,8 +142,10 @@ class Instalacion:
             r = self.ruta(p)
             if p["grupo"] == "librerias" and self.librerias_listas() or r.is_file() and (p.get("aprox") or r.stat().st_size == p["bytes"]):
                 continue
+            if any(x["sha256"] == p["sha256"] and x is not p and self.ruta(x).is_file() and self.ruta(x).stat().st_size == x["bytes"] for x in PIEZAS):
+                continue
             q = r.with_name(r.name + ".parcial")
-            baja += max(0, p["bytes"] - (q.stat().st_size if q.is_file() else 0))
+            baja += max(0, self.peso(p) - (q.stat().st_size if q.is_file() else 0))
         return baja, baja + (0 if self.librerias_listas() else int(6.5e9))
 
     # ---- apuntes
@@ -152,20 +172,25 @@ class Instalacion:
         r, base = self.ruta(p), self.hecho
         clave, nombre = p["destino"], p["destino"].split("/")[-1]
         def avance(n):
-            self.hecho = base + min(n, p["bytes"])
+            self.hecho = base + min(n, self.peso(p))
             self.contar(hecho=self.hecho, total=self.total, archivo=nombre)
         avance(0)
         if r.is_file():
             s = r.stat()
             if self.apuntes.get(clave) == [p["sha256"], s.st_size, int(s.st_mtime)] or self.comprobar(r, p["sha256"]):
                 self.apuntar(clave, p, r)
+                self.juntar(p, r)
                 return avance(p["bytes"])
             r.unlink()
-        igual = next((x for x in self.piezas if x["sha256"] == p["sha256"] and x is not p and clave != x["destino"] and self.apuntes.get(x["destino"]) and self.ruta(x).is_file()), None)
+        igual = self.gemela(p)
         r.parent.mkdir(parents=True, exist_ok=True)
         q = r.with_name(r.name + ".parcial")
-        if igual:                       # el mismo archivo ya esta en otra carpeta: no se descarga dos veces
-            shutil.copyfile(self.ruta(igual), q)
+        if igual:                       # el mismo archivo ya esta en otra carpeta: ni se descarga ni ocupa dos veces
+            q.unlink(missing_ok=True)
+            try:
+                os.link(igual, q)
+            except OSError:             # el disco no admite enlaces (exFAT)
+                shutil.copyfile(igual, q)
         fallos, motivo = 0, ""
         while not igual:
             self.vigilar()
@@ -203,6 +228,32 @@ class Instalacion:
             raise Fallo(d(f"Windows no deja guardar {nombre}. Puede ser el antivirus.", f"Windows does not allow saving {nombre}. It may be the antivirus."))
         self.apuntar(clave, p, r)
         avance(p["bytes"])
+
+    def gemela(self, p):
+        """Otro archivo ya instalado y comprobado con el mismo contenido, o None."""
+        for x in PIEZAS:
+            r, a = self.ruta(x), self.apuntes.get(x["destino"])
+            if x["sha256"] == p["sha256"] and x["destino"] != p["destino"] and a and r.is_file():
+                s = r.stat()
+                if a == [p["sha256"], s.st_size, int(s.st_mtime)]:
+                    return r
+
+    def juntar(self, p, r):
+        """En una instalacion anterior habia dos copias del mismo archivo: deja una sola en el disco, visible en las dos carpetas."""
+        igual = self.gemela(p)
+        if not igual or p["bytes"] < 1 << 20 or os.path.samefile(igual, r):
+            return
+        q = r.with_name(r.name + ".parcial")
+        try:
+            q.unlink(missing_ok=True)
+            os.link(igual, q)
+            os.replace(q, r)
+            self.apuntar(p["destino"], p, r)
+        except OSError:                 # sin enlaces o con el archivo en uso: se queda como estaba
+            try:
+                q.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def traer(self, url, q, desde, avance):
         cabeceras = {"User-Agent": "Voxforma", **({"Range": f"bytes={desde}-"} if desde else {})}
@@ -341,6 +392,7 @@ class Instalacion:
             self.apuntes = json.loads((self.base / "registro/instalado.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
+        (self.base / "registro/elegido.json").write_text(json.dumps(sorted(self.grupos & set(VOCES))), encoding="utf-8")
         libre, (_, hace_falta) = disco_libre(self.base), self.falta()
         if libre < hace_falta:
             raise Fallo(d(f"No hay espacio: hacen falta {tamano(hace_falta)} y quedan {tamano(libre)}.", f"Not enough space: {tamano(hace_falta)} are needed and {tamano(libre)} are free."))
@@ -351,18 +403,20 @@ class Instalacion:
         self.hecho = 0
         self.decir(d("Descargando las librerías", "Downloading the libraries"))
         if self.librerias_listas():
-            self.hecho = sum(p["bytes"] for p in self.piezas if p["grupo"] == "librerias")
+            self.hecho = sum(self.peso(p) for p in self.piezas if p["grupo"] == "librerias")
         else:
             self.poner_librerias()
         for g, texto in (("cambiar", d("Descargando lo necesario para cambiar y entrenar voces", "Downloading what is needed to change and train voices")),
                          ("separar", d("Descargando los modelos para separar audios", "Downloading the models to separate audio")),
-                         ("voz", d("Descargando los modelos para inventar y clonar voces", "Downloading the models to create and clone voices"))):
+                         ("clonar", d("Descargando el modelo para clonar voces", "Downloading the model to clone voices")),
+                         ("inventar", d("Descargando el modelo para inventar voces", "Downloading the model to create voices"))):
             if g in self.grupos:
                 self.decir(texto)
                 for p in (p for p in self.piezas if p["grupo"] == g):
                     self.bajar(p)
         for c in ("voces RVC", "voces", "salidas"):
             (self.base / c).mkdir(exist_ok=True)
+        (self.base / "registro/elegido.json").unlink(missing_ok=True)       # terminada: desde ahora manda lo que haya en la carpeta
         self.decir(d("Listo", "Done"))
 
 
@@ -428,7 +482,10 @@ def ventana():
         texto(marco, "Voxforma", 30, peso="bold").pack(anchor="w")
         texto(marco, d("Se descargará todo lo necesario para usarlo sin internet.", "Everything needed to use it offline will be downloaded."), 15, TENUE).pack(anchor="w", pady=(x(2), x(18)))
         carpeta = tk.StringVar(value=str(est.get("carpeta") or carpeta_propuesta()))
-        quiere = tk.BooleanVar(value=est.get("voz", True))
+        voces = est.get("voces")
+        voces = voces_elegidas(carpeta.get()) if voces is None else voces
+        quiere = {g: tk.BooleanVar(value=g in voces) for g in VOCES}
+        elegidas = lambda: {g for g, q in quiere.items() if q.get()}
         texto(marco, d("Dónde se instala", "Where to install"), 15, peso="bold").pack(anchor="w")
         fila = tk.Frame(marco, bg=FONDO)
         fila.pack(fill="x", pady=(x(6), x(18)))
@@ -445,8 +502,12 @@ def ventana():
         fijo = est["fijo"] = tk.BooleanVar(value=True)
         tk.Checkbutton(marco, text=d("Convertir, separar y entrenar voces", "Convert, separate and train voices"), variable=fijo, state="disabled", font=F(15), disabledforeground=TENUE, bg=FONDO, selectcolor=PANEL,
                        highlightthickness=0, bd=0, anchor="w", padx=0).pack(anchor="w", pady=(x(6), 0))
-        tk.Checkbutton(marco, text=d("Inventar y clonar voces a partir de texto (9 GB más)", "Create and clone voices from text (9 GB more)"), variable=quiere, font=F(15), fg=TEXTO, bg=FONDO, selectcolor=PANEL,
-                       activebackground=FONDO, activeforeground=TEXTO, highlightthickness=0, bd=0, anchor="w", padx=0).pack(anchor="w", pady=(x(4), x(14)))
+        for g, t in (("clonar", d("Clonar: copiar la voz de un audio (4,5 GB más)", "Clone: copy the voice in a recording (4.5 GB more)")),
+                     ("inventar", d("Inventar: crear una voz con una descripción (4,5 GB más)", "Create: make a voice from a description (4.5 GB more)"))):
+            tk.Checkbutton(marco, text=t, variable=quiere[g], font=F(15), fg=TEXTO, bg=FONDO, selectcolor=PANEL,
+                           activebackground=FONDO, activeforeground=TEXTO, highlightthickness=0, bd=0, anchor="w", padx=0).pack(anchor="w", pady=(x(4), 0))
+        nota = texto(marco, "", 14, TENUE)
+        nota.pack(anchor="w", pady=(x(4), x(10)))
         resumen = texto(marco, "", 15, TENUE)
         resumen.pack(anchor="w")
         t = est.setdefault("tarjeta", tarjeta())
@@ -458,14 +519,14 @@ def ventana():
         error.pack(anchor="w", pady=(x(8), 0))
         pie = tk.Frame(marco, bg=FONDO)
         pie.pack(side="bottom", fill="x")
-        ir = boton(pie, d("Instalar", "Install"), lambda: empezar(Path(carpeta.get().strip()), quiere.get()), True)
+        ir = boton(pie, d("Instalar", "Install"), lambda: empezar(Path(carpeta.get().strip()), elegidas()), True)
         ir.pack(side="right")
 
         def mirar(*_):
             c = Path(carpeta.get().strip() or ".")
             mal = problema_carpeta(c) if carpeta.get().strip() else d("Elige una carpeta.", "Choose a folder.")
             if not mal:
-                baja, hace = Instalacion(c, ["cambiar", "separar", *(["voz"] if quiere.get() else [])]).falta()
+                baja, hace = Instalacion(c, ["cambiar", "separar", *elegidas()]).falta()
                 try:
                     libre = disco_libre(c)
                 except OSError:
@@ -476,13 +537,28 @@ def ventana():
                 ir.config(text=d("Instalar", "Install") if hace else d("Reparar", "Repair"))
             error.config(text=mal or aviso or "")
             ir.config(state="disabled" if mal else "normal")
-        carpeta.trace_add("write", mirar)
-        quiere.trace_add("write", mirar)
+            q = elegidas()
+            nota.config(text=d("Las dos comparten archivos: juntas son 8,4 GB.", "They share files: together they take 8.4 GB.") if len(q) == 2 else
+                        d("Sin Clonar, Inventar solo admite textos de hasta 600 caracteres.", "Without Clone, Create only accepts texts of up to 600 characters.") if q == {"inventar"} else
+                        d("Puedes añadir lo que falte más adelante, abriendo otra vez el instalador.", "You can add what is missing later by opening the installer again."))
+
+        propuestas = [voces_elegidas(carpeta.get())]
+
+        def otra_carpeta(*_):           # si esa carpeta ya tiene una instalacion, se marca lo que hay en ella
+            nuevas = voces_elegidas(carpeta.get().strip() or ".")
+            if nuevas != propuestas[0]:
+                propuestas[0] = nuevas
+                for g in VOCES:
+                    quiere[g].set(g in nuevas)
+            mirar()
+        carpeta.trace_add("write", otra_carpeta)
+        for q in quiere.values():
+            q.trace_add("write", mirar)
         mirar()
         ir.focus_set()
 
-    def empezar(carpeta, voz):
-        est.update(carpeta=carpeta, voz=voz, fin=False, marcas=[], ocupado=False)
+    def empezar(carpeta, voces):
+        est.update(carpeta=carpeta, voces=voces, fin=False, marcas=[], ocupado=False)
         limpiar()
         paso = texto(marco, d("Preparando", "Preparing"), 24, peso="bold")
         paso.pack(anchor="w", pady=(x(60), x(6)))
@@ -497,7 +573,7 @@ def ventana():
         pie.pack(side="bottom", fill="x")
         parar = boton(pie, d("Detener", "Stop"), lambda: (obra.parar.set(), parar.config(state="disabled", text=d("Deteniendo", "Stopping"))))
         parar.pack(side="right")
-        obra = est["obra"] = Instalacion(carpeta, ["cambiar", "separar", *(["voz"] if voz else [])], lambda **k: cola.put((obra, k)))
+        obra = est["obra"] = Instalacion(carpeta, ["cambiar", "separar", *voces], lambda **k: cola.put((obra, k)))
 
         def cerrar():
             obra.parar.set()
@@ -582,7 +658,7 @@ def ventana():
         texto(marco, d(f"El detalle está en {est['carpeta']}\\registro\\instalacion.txt", f"Details are in {est['carpeta']}\\registro\\instalacion.txt"), 14, TENUE).pack(anchor="w", pady=(x(14), 0))
         pie = tk.Frame(marco, bg=FONDO)
         pie.pack(side="bottom", fill="x")
-        r = boton(pie, d("Reintentar", "Retry"), lambda: empezar(est["carpeta"], est["voz"]), True)
+        r = boton(pie, d("Reintentar", "Retry"), lambda: empezar(est["carpeta"], est["voces"]), True)
         r.pack(side="right")
         boton(pie, d("Volver", "Back"), inicio).pack(side="right", padx=(0, x(10)))
         r.focus_set()
@@ -614,9 +690,9 @@ def despierto(si):
 
 
 if __name__ == "__main__":
-    if "--consola" in sys.argv:         # sin ventana: instalar.py --consola [carpeta] [--sin-voz]
+    if "--consola" in sys.argv:         # sin ventana: instalar.py --consola [carpeta] [--sin-voz] [--sin-clonar] [--sin-inventar]
         resto = [a for a in sys.argv[1:] if not a.startswith("--")]
-        obra = Instalacion(Path(resto[0]).resolve() if resto else carpeta_propuesta(), ["cambiar", "separar", *([] if "--sin-voz" in sys.argv else ["voz"])])
+        obra = Instalacion(Path(resto[0]).resolve() if resto else carpeta_propuesta(), ["cambiar", "separar", *(g for g in VOCES if "--sin-voz" not in sys.argv and "--sin-" + g not in sys.argv)])
         try:
             obra.todo()
         except Fallo as f:

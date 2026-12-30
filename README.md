@@ -25,8 +25,8 @@ Settings has the language (Spanish or English), 20 themes, a pure black backgrou
 |---|---|
 | **System** | 64-bit Windows 10 or 11 |
 | **Graphics card** | NVIDIA, ideally with 8 GB of memory or more, with an up-to-date driver. It will not work well without one |
-| **Free space** | About 22 GB during installation. About 9 GB less without Create and Clone |
-| **Internet** | Only to install: it downloads about 15 GB |
+| **Free space** | About 21 GB during installation. Clone and Create are chosen separately: about 4 GB less without one of them, about 8 GB less without both |
+| **Internet** | Only to install: it downloads about 14 GB |
 | **Browser** | Edge (included with Windows) or Chrome, to show the window |
 
 You do not need to install Python, Applio, Qwen3-TTS or Ultimate Vocal Remover.
@@ -35,7 +35,7 @@ You do not need to install Python, Applio, Qwen3-TTS or Ultimate Vocal Remover.
 
 1. [Download the `.zip`](https://github.com/dcreature-tech/Voxforma/archive/refs/heads/main.zip) (or green **Code** button, then **Download ZIP**) and extract all of it: right click, **Extract all**.
 2. Open **Instalar - Install.bat**. If Windows warns that it does not recognize the app, click **More info** and **Run anyway**.
-3. Choose the folder and press **Install**. It downloads about 15 GB. If it is interrupted, open it again and it continues where it left off.
+3. Choose the folder, tick Clone, Create or both, and press **Install**. With everything, it downloads about 14 GB. If it is interrupted, open it again and it continues where it left off.
 
 A shortcut is left on your desktop. To update, do the same over the same folder: it only downloads what is missing and leaves your voices and audio alone. To remove it, delete the folder.
 
@@ -81,6 +81,8 @@ Full guide: [librerias/guia_en.md](librerias/guia_en.md).
 ## If something fails
 
 - **Windows does not let you open the installer:** it is not signed. Click **More info** and **Run anyway**.
+- **Adding Clone or Create later:** close Voxforma, open **Instalar - Install.bat** in its folder and tick what is missing. Without Clone, Create only accepts texts of up to 600 characters.
+- **Freeing up space:** if you do not use Create, close Voxforma and delete `modelos\voz\VoiceDesign`. If you do not use Clone, delete `modelos\voz\Base`.
 - **The download is interrupted:** open **Instalar - Install.bat** again. It continues where it left off.
 - **“No NVIDIA graphics card was found”:** install the driver from nvidia.com and try again.
 - **The card runs out of memory:** close games and other programs that use it.
