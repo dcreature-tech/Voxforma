@@ -5,15 +5,17 @@ import hashlib, json, os, queue, re, shutil, ssl, subprocess, sys, tarfile, thre
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from idioma import idioma_en_uso
+from funciones import FUNCIONES, PIEZAS, guardar_quitadas, instaladas, preguntar_tarjeta, tarjeta_antigua
 
 ORIGEN = Path(__file__).resolve().parent.parent
 ES = idioma_en_uso(ORIGEN) == "es"
 WINDOWS = os.name == "nt"
 OCULTO = {"creationflags": 0x08000000} if WINDOWS else {}
-PIEZAS = json.loads((ORIGEN / "motores/piezas.json").read_text(encoding="utf-8"))
 PROGRAMA = ("servidor.py", "voxforma.py", "voxforma.cmd", "voxforma.ico", "web", "motores", "librerias", "modelos", "README.md", "LICENSE", "TERCEROS.md",
             "Instalar - Install.bat", "Abrir Voxforma.bat", "Crear acceso directo en el escritorio.bat")
-VOCES = {"clonar": "Base", "inventar": "VoiceDesign"}      # cada funcion y la carpeta de su modelo
+RETIRADAS = ("gradio", "gradio_client", "hf_gradio", "safehttpx", "groovy", "pandas", "matplotlib", "contourpy", "cycler", "kiwisolver", "pyparsing", "fonttools", "pillow", "python_dateutil",
+             "pytz", "orjson", "pydub", "semantic_version", "tomlkit", "typer", "rich", "markdown_it_py", "mdurl", "pygments", "shellingham", "hf_xet", "httpx", "httpcore", "brotli")  # se instalaban antes y no hacen falta
+CON_PRUEBAS = ("scipy", "sklearn", "numba", "numpy", "networkx", "sympy", "joblib", "llvmlite", "narwhals")       # traen pruebas para sus programadores
 LARGO = 90              # con carpetas mas largas, Windows no puede crear algunos archivos de PyTorch
 VC = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 
@@ -47,19 +49,20 @@ def confianza():
 
 # ---------------------------------------------------------------- comprobaciones
 def tarjeta():
-    """(nombre, GB, version del controlador) de la tarjeta NVIDIA, o None."""
-    for n in ("nvidia-smi", r"C:\Windows\System32\nvidia-smi.exe"):
-        try:
-            r = subprocess.run([n, "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL, **OCULTO)
-            nombre, memoria, version = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
-            return nombre, round(int(float(memoria)) / 1024), int(version.split(".")[0])
-        except (OSError, ValueError, IndexError, subprocess.SubprocessError):
-            pass
+    """(nombre, GB, version del controlador, si es demasiado antigua) de la tarjeta NVIDIA, o None."""
+    try:
+        nombre, memoria, version = preguntar_tarjeta("name,memory.total,driver_version")
+        return nombre, round(int(float(memoria)) / 1024), int(version.split(".")[0]), tarjeta_antigua(nombre)
+    except (TypeError, ValueError):
+        pass
 
 
 def aviso_tarjeta(t):
     if not t:
         return d("No encuentro una tarjeta NVIDIA. Se puede instalar, pero Voxforma no funcionará bien sin ella.", "No NVIDIA graphics card was found. You can install, but Voxforma will not work well without one.")
+    if t[3]:
+        return d(f"La {t[0]} es demasiado antigua: hace falta una GTX 16, una RTX 20 o más nueva. Voxforma iría sin usar la tarjeta, muy lento, y algunas funciones pueden fallar.",
+                 f"The {t[0]} is too old: a GTX 16, RTX 20 or newer is needed. Voxforma would run without using the card, very slowly, and some features may fail.")
     if t[2] < 528 or "RTX 50" in t[0] and t[2] < 572:
         return d("El controlador de la tarjeta es antiguo. Actualízalo en nvidia.com antes de usar Voxforma.", "The graphics card driver is old. Update it at nvidia.com before using Voxforma.")
     if t[1] < 8:
@@ -97,27 +100,32 @@ def disco_libre(c):
     return shutil.disk_usage(c).free
 
 
-def voces_elegidas(base):
-    """Que marcar al abrir: lo que se eligio si quedo a medias, lo que hay si ya esta instalado, o todo."""
+def ya_puestas(base):
+    """Las funciones de una instalacion terminada en esa carpeta."""
     base = Path(base)
+    return set() if (base / "registro/elegido.json").is_file() or not (base / "python").is_dir() else set(instaladas(base))
+
+
+def elegidas_antes(base):
+    """Que marcar al abrir: lo que se eligio si quedo a medias, lo que hay si ya esta instalado, o todo."""
+    pedida = {os.environ.get("VOXFORMA_ANADIR")} & set(FUNCIONES)       # se pulso «Anadir» en los ajustes de Voxforma
     try:
-        return {g for g in json.loads((base / "registro/elegido.json").read_text(encoding="utf-8")) if g in VOCES}
+        return pedida | {g for g in json.loads((Path(base) / "registro/elegido.json").read_text(encoding="utf-8")) if g in FUNCIONES}
     except (OSError, ValueError, TypeError):
         pass
-    if (base / "python/voxforma.txt").is_file():
-        return {g for g, c in VOCES.items() if (base / "modelos/voz" / c / "model.safetensors").is_file()}
-    return set(VOCES)
+    return pedida | ya_puestas(base) or set(FUNCIONES)
 
 
 # ---------------------------------------------------------------- trabajo
 class Instalacion:
-    def __init__(self, base, grupos, contar=lambda **k: None):
-        self.base, self.grupos, self.contar, self.parar = Path(base), {"librerias", *grupos}, contar, threading.Event()
-        self.piezas = [p for p in PIEZAS if p["grupo"] in self.grupos]
+    def __init__(self, base, funciones, contar=lambda **k: None):
+        self.base, self.contar, self.parar = Path(base), contar, threading.Event()
+        self.funciones = set(funciones) | ya_puestas(base)      # el instalador anade; para quitar estan los ajustes de Voxforma
+        self.piezas = [p for p in PIEZAS if p["grupo"] == "librerias" or self.funciones & set(p["para"]) and not p.get("a_pedido")]
         vistas = set()          # los dos modelos de voz comparten archivos: cada uno se descarga y ocupa una sola vez
         self.repetidas = {p["destino"] for p in self.piezas if p["sha256"] in vistas or vistas.add(p["sha256"])}
         self.total, self.hecho = sum(self.peso(p) for p in self.piezas), 0
-        self.ssl, self.registro, self.apuntes = confianza(), None, {}
+        self.ssl, self.registro, self.apuntes = None, None, {}
 
     # ---- cuanto falta
     def peso(self, p):
@@ -131,9 +139,13 @@ class Instalacion:
 
     def librerias_listas(self):
         try:
-            return (self.base / "python/voxforma.txt").read_text() == self.firma()
+            if (self.base / "python/voxforma.txt").read_text() == self.firma():
+                return True
         except OSError:
-            return False
+            pass
+        sitio = self.base / "python/Lib/site-packages"      # otra version de Voxforma con las mismas librerias, o mas: no se vuelven a descargar
+        return sitio.is_dir() and all((sitio / ("-".join(p["destino"].split("-")[:2]) + ".dist-info" if p["destino"].endswith(".whl") else p["destino"].split("-")[0])).is_dir()
+                                      for p in PIEZAS if p["grupo"] == "librerias")
 
     def falta(self):
         """(por descargar, espacio que hace falta en el disco)"""
@@ -146,7 +158,7 @@ class Instalacion:
                 continue
             q = r.with_name(r.name + ".parcial")
             baja += max(0, self.peso(p) - (q.stat().st_size if q.is_file() else 0))
-        return baja, baja + (0 if self.librerias_listas() else int(6.5e9))
+        return baja, baja + (0 if self.librerias_listas() else int(6e9))
 
     # ---- apuntes
     def decir(self, texto):
@@ -328,9 +340,10 @@ class Instalacion:
                         destino = sitio.joinpath(*partes[1:])
                         destino.parent.mkdir(parents=True, exist_ok=True)
                         destino.write_bytes(t.extractfile(m).read())
+        self.aligerar(sitio)
         self.visual()
         self.decir(d("Comprobando que todo carga", "Checking that everything loads"))
-        prueba = ("import torch,torchaudio,transformers,qwen_tts,librosa,faiss,torchcrepe,torchfcpe,noisereduce,soundfile,onnxruntime,scipy,fastapi,uvicorn,psutil,multipart;"
+        prueba = ("import torch,torchaudio,transformers,qwen_tts,librosa,faiss,torchcrepe,torchfcpe,noisereduce,soundfile,onnxruntime,scipy,scipy.signal,sklearn.cluster,numba,sympy,local_attention,hyper_connections,accelerate,transformers.models.auto,fastapi,uvicorn,psutil,multipart;"
                   "print(torch.__version__,'CUDA',torch.cuda.is_available())")
         self.correr([py, "-c", prueba], d("Alguna librería no carga en este equipo.", "One of the libraries does not load on this computer."))
         if final.exists():
@@ -351,6 +364,24 @@ class Instalacion:
         shutil.rmtree(self.base / "descargas", ignore_errors=True)
         self.quitar_restos()
         self.contar(ocupado=False)
+
+    def aligerar(self, sitio):
+        """Quita de las librerias lo que Voxforma no usa: las retiradas, sus pruebas y lo que solo sirve para programar en C++."""
+        fuera = []
+        for ficha in sitio.glob("*.dist-info"):
+            if re.sub(r"[-_.]+", "_", ficha.name.split("-")[0]).lower() in RETIRADAS:
+                try:
+                    partes = {l.split("/")[0].split(",")[0] for l in (ficha / "RECORD").read_text(encoding="utf-8").splitlines()}
+                except OSError:
+                    continue
+                fuera += [sitio / x for x in partes if x not in ("", ".", "..", "__pycache__") and not x.startswith('"')] + [ficha]
+        fuera += [t for n in CON_PRUEBAS for t in (sitio / n).rglob("tests") if t.is_dir()]
+        fuera += [sitio / "torch/include", sitio / "torch/share/cmake", *(sitio / "torch/lib").glob("*.lib"), *(sitio / "torchfcpe/assets").glob("*.pt")]    # fcpe usa el de modelos
+        for f in fuera:
+            try:
+                shutil.rmtree(f, ignore_errors=True) if f.is_dir() else f.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def quitar_restos(self):
         for c in [*self.base.glob("python_preparando*"), *self.base.glob("python_viejo*")]:
@@ -392,7 +423,9 @@ class Instalacion:
             self.apuntes = json.loads((self.base / "registro/instalado.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
-        (self.base / "registro/elegido.json").write_text(json.dumps(sorted(self.grupos & set(VOCES))), encoding="utf-8")
+        self.ssl = confianza()
+        (self.base / "registro/elegido.json").write_text(json.dumps(sorted(self.funciones)), encoding="utf-8")
+        guardar_quitadas(self.base, set(FUNCIONES) - self.funciones)
         libre, (_, hace_falta) = disco_libre(self.base), self.falta()
         if libre < hace_falta:
             raise Fallo(d(f"No hay espacio: hacen falta {tamano(hace_falta)} y quedan {tamano(libre)}.", f"Not enough space: {tamano(hace_falta)} are needed and {tamano(libre)} are free."))
@@ -404,16 +437,13 @@ class Instalacion:
         self.decir(d("Descargando las librerías", "Downloading the libraries"))
         if self.librerias_listas():
             self.hecho = sum(self.peso(p) for p in self.piezas if p["grupo"] == "librerias")
+            self.aligerar(self.base / "python/Lib/site-packages")
+            (self.base / "python/voxforma.txt").write_text(self.firma())
         else:
             self.poner_librerias()
-        for g, texto in (("cambiar", d("Descargando lo necesario para cambiar y entrenar voces", "Downloading what is needed to change and train voices")),
-                         ("separar", d("Descargando los modelos para separar audios", "Downloading the models to separate audio")),
-                         ("clonar", d("Descargando el modelo para clonar voces", "Downloading the model to clone voices")),
-                         ("inventar", d("Descargando el modelo para inventar voces", "Downloading the model to create voices"))):
-            if g in self.grupos:
-                self.decir(texto)
-                for p in (p for p in self.piezas if p["grupo"] == g):
-                    self.bajar(p)
+        self.decir(d("Descargando los modelos", "Downloading the models"))
+        for p in (p for p in self.piezas if p["grupo"] != "librerias"):
+            self.bajar(p)
         for c in ("voces RVC", "voces", "salidas"):
             (self.base / c).mkdir(exist_ok=True)
         (self.base / "registro/elegido.json").unlink(missing_ok=True)       # terminada: desde ahora manda lo que haya en la carpeta
@@ -456,7 +486,7 @@ def ventana():
         pass
     familia = "Segoe UI" if "Segoe UI" in font.families() else "TkDefaultFont"
     F = lambda n, peso="normal": (familia, -x(n), peso)
-    ancho, alto = x(640), x(560)
+    ancho, alto = x(640), x(600)
     v.geometry(f"{ancho}x{alto}+{max(0, (v.winfo_screenwidth() - ancho) // 2)}+{max(0, (v.winfo_screenheight() - alto) // 3)}")
     cola, est = queue.Queue(), {"obra": None, "fin": False}
     marco = tk.Frame(v, bg=FONDO, padx=x(36), pady=x(28))
@@ -482,10 +512,9 @@ def ventana():
         texto(marco, "Voxforma", 30, peso="bold").pack(anchor="w")
         texto(marco, d("Se descargará todo lo necesario para usarlo sin internet.", "Everything needed to use it offline will be downloaded."), 15, TENUE).pack(anchor="w", pady=(x(2), x(18)))
         carpeta = tk.StringVar(value=str(est.get("carpeta") or carpeta_propuesta()))
-        voces = est.get("voces")
-        voces = voces_elegidas(carpeta.get()) if voces is None else voces
-        quiere = {g: tk.BooleanVar(value=g in voces) for g in VOCES}
-        elegidas = lambda: {g for g, q in quiere.items() if q.get()}
+        marcar = est.get("funciones") or elegidas_antes(carpeta.get())
+        quiere = {f: tk.BooleanVar(value=f in marcar) for f in FUNCIONES}
+        elegidas = lambda: {f for f, q in quiere.items() if q.get()}
         texto(marco, d("Dónde se instala", "Where to install"), 15, peso="bold").pack(anchor="w")
         fila = tk.Frame(marco, bg=FONDO)
         fila.pack(fill="x", pady=(x(6), x(18)))
@@ -499,15 +528,15 @@ def ventana():
                 carpeta.set(str(c if c.name.lower() == "voxforma" or (c / "servidor.py").is_file() else c / "Voxforma"))
         boton(fila, d("Cambiar", "Change"), elegir).pack(side="left", padx=(x(10), 0))
         texto(marco, d("Qué se instala", "What to install"), 15, peso="bold").pack(anchor="w")
-        fijo = est["fijo"] = tk.BooleanVar(value=True)
-        tk.Checkbutton(marco, text=d("Convertir, separar y entrenar voces", "Convert, separate and train voices"), variable=fijo, state="disabled", font=F(15), disabledforeground=TENUE, bg=FONDO, selectcolor=PANEL,
-                       highlightthickness=0, bd=0, anchor="w", padx=0).pack(anchor="w", pady=(x(6), 0))
-        for g, t in (("clonar", d("Clonar: copiar la voz de un audio (4,5 GB más)", "Clone: copy the voice in a recording (4.5 GB more)")),
-                     ("inventar", d("Inventar: crear una voz con una descripción (4,5 GB más)", "Create: make a voice from a description (4.5 GB more)"))):
-            tk.Checkbutton(marco, text=t, variable=quiere[g], font=F(15), fg=TEXTO, bg=FONDO, selectcolor=PANEL,
-                           activebackground=FONDO, activeforeground=TEXTO, highlightthickness=0, bd=0, anchor="w", padx=0).pack(anchor="w", pady=(x(4), 0))
+        cajas, textos = {}, {"inventar": d("Inventar: crear una voz con una descripción", "Create: make a voice from a description"), "clonar": d("Clonar: copiar la voz de un audio", "Clone: copy the voice in a recording"),
+                             "convertir": d("Convertir: cambiar la voz de una canción o grabación", "Convert: change the voice in a song or recording"),
+                             "separar": d("Separar: apartar voces, música y personas", "Separate: split vocals, music and people"), "entrenar": d("Entrenar: crear voces con tus audios", "Train: make voices from your recordings")}
+        for f in FUNCIONES:
+            cajas[f] = tk.Checkbutton(marco, text=textos[f], variable=quiere[f], font=F(15), fg=TEXTO, bg=FONDO, selectcolor=PANEL, disabledforeground=TENUE,
+                                      activebackground=FONDO, activeforeground=TEXTO, highlightthickness=0, bd=0, anchor="w", padx=0)
+            cajas[f].pack(anchor="w", pady=(x(4), 0))
         nota = texto(marco, "", 14, TENUE)
-        nota.pack(anchor="w", pady=(x(4), x(10)))
+        nota.pack(anchor="w", pady=(x(6), x(10)))
         resumen = texto(marco, "", 15, TENUE)
         resumen.pack(anchor="w")
         t = est.setdefault("tarjeta", tarjeta())
@@ -525,8 +554,14 @@ def ventana():
         def mirar(*_):
             c = Path(carpeta.get().strip() or ".")
             mal = problema_carpeta(c) if carpeta.get().strip() else d("Elige una carpeta.", "Choose a folder.")
+            ya = ya_puestas(c)
+            for f in ya:
+                if not quiere[f].get():
+                    return quiere[f].set(True)      # vuelve a llamar aqui
+            q = elegidas()
+            mal = mal or (None if q else d("Marca al menos una función.", "Tick at least one feature."))
             if not mal:
-                baja, hace = Instalacion(c, ["cambiar", "separar", *elegidas()]).falta()
+                baja, hace = Instalacion(c, elegidas()).falta()
                 try:
                     libre = disco_libre(c)
                 except OSError:
@@ -537,18 +572,19 @@ def ventana():
                 ir.config(text=d("Instalar", "Install") if hace else d("Reparar", "Repair"))
             error.config(text=mal or aviso or "")
             ir.config(state="disabled" if mal else "normal")
-            q = elegidas()
-            nota.config(text=d("Las dos comparten archivos: juntas son 8,4 GB.", "They share files: together they take 8.4 GB.") if len(q) == 2 else
-                        d("Sin Clonar, Inventar solo admite textos de hasta 600 caracteres.", "Without Clone, Create only accepts texts of up to 600 characters.") if q == {"inventar"} else
-                        d("Puedes añadir lo que falte más adelante, abriendo otra vez el instalador.", "You can add what is missing later by opening the installer again."))
+            for f in FUNCIONES:         # lo que cada una suma a las demas marcadas: varias comparten archivos
+                mas = Instalacion(c, q | {f}).total - Instalacion(c, q - {f}).total
+                cajas[f].config(state="disabled" if f in ya else "normal", text=textos[f] + (d("  (instalada)", "  (installed)") if f in ya else f"  (+{tamano(mas)})"))
+            nota.config(text=d("Sin Clonar, Inventar solo admite textos de hasta 600 caracteres.", "Without Clone, Create only accepts texts of up to 600 characters.") if "inventar" in q and "clonar" not in q else
+                        d("Lo que no marques se puede añadir después desde los ajustes de Voxforma.", "Anything you leave out can be added later from Voxforma's settings."))
 
-        propuestas = [voces_elegidas(carpeta.get())]
+        propuestas = [elegidas_antes(carpeta.get())]
 
         def otra_carpeta(*_):           # si esa carpeta ya tiene una instalacion, se marca lo que hay en ella
-            nuevas = voces_elegidas(carpeta.get().strip() or ".")
+            nuevas = elegidas_antes(carpeta.get().strip() or ".")
             if nuevas != propuestas[0]:
                 propuestas[0] = nuevas
-                for g in VOCES:
+                for g in FUNCIONES:
                     quiere[g].set(g in nuevas)
             mirar()
         carpeta.trace_add("write", otra_carpeta)
@@ -557,8 +593,8 @@ def ventana():
         mirar()
         ir.focus_set()
 
-    def empezar(carpeta, voces):
-        est.update(carpeta=carpeta, voces=voces, fin=False, marcas=[], ocupado=False)
+    def empezar(carpeta, funciones):
+        est.update(carpeta=carpeta, funciones=funciones, fin=False, marcas=[], ocupado=False)
         limpiar()
         paso = texto(marco, d("Preparando", "Preparing"), 24, peso="bold")
         paso.pack(anchor="w", pady=(x(60), x(6)))
@@ -573,7 +609,7 @@ def ventana():
         pie.pack(side="bottom", fill="x")
         parar = boton(pie, d("Detener", "Stop"), lambda: (obra.parar.set(), parar.config(state="disabled", text=d("Deteniendo", "Stopping"))))
         parar.pack(side="right")
-        obra = est["obra"] = Instalacion(carpeta, ["cambiar", "separar", *voces], lambda **k: cola.put((obra, k)))
+        obra = est["obra"] = Instalacion(carpeta, funciones, lambda **k: cola.put((obra, k)))
 
         def cerrar():
             obra.parar.set()
@@ -658,7 +694,7 @@ def ventana():
         texto(marco, d(f"El detalle está en {est['carpeta']}\\registro\\instalacion.txt", f"Details are in {est['carpeta']}\\registro\\instalacion.txt"), 14, TENUE).pack(anchor="w", pady=(x(14), 0))
         pie = tk.Frame(marco, bg=FONDO)
         pie.pack(side="bottom", fill="x")
-        r = boton(pie, d("Reintentar", "Retry"), lambda: empezar(est["carpeta"], est["voces"]), True)
+        r = boton(pie, d("Reintentar", "Retry"), lambda: empezar(est["carpeta"], est["funciones"]), True)
         r.pack(side="right")
         boton(pie, d("Volver", "Back"), inicio).pack(side="right", padx=(0, x(10)))
         r.focus_set()
@@ -690,9 +726,9 @@ def despierto(si):
 
 
 if __name__ == "__main__":
-    if "--consola" in sys.argv:         # sin ventana: instalar.py --consola [carpeta] [--sin-voz] [--sin-clonar] [--sin-inventar]
+    if "--consola" in sys.argv:         # sin ventana: instalar.py --consola [carpeta] [--sin-inventar] [--sin-clonar] [--sin-convertir] [--sin-separar] [--sin-entrenar]
         resto = [a for a in sys.argv[1:] if not a.startswith("--")]
-        obra = Instalacion(Path(resto[0]).resolve() if resto else carpeta_propuesta(), ["cambiar", "separar", *(g for g in VOCES if "--sin-voz" not in sys.argv and "--sin-" + g not in sys.argv)])
+        obra = Instalacion(Path(resto[0]).resolve() if resto else carpeta_propuesta(), [f for f in FUNCIONES if "--sin-" + f not in sys.argv])
         try:
             obra.todo()
         except Fallo as f:

@@ -24,6 +24,8 @@ voxforma delete-voice "Anna" --yes
 voxforma settings theme=lavender black=yes
 voxforma status | voices | models | audios | settings | cancel | finish | free-gpu | reload | open | close
 voxforma batch commands.txt
+voxforma features      (the installed ones and how much space each takes)
+voxforma remove-feature clone --yes      (to bring it back: Settings, Add)
 ```
 
 - An AUDIO can be a file, `last`, or the identifier given by `voxforma audios` (with `--track N` if it has several).

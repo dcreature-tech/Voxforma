@@ -104,6 +104,14 @@ input[type=number]{width:78px}
 #lista-ent,#voces-ent{list-style:none;margin:10px 0 0;padding:0}
 #lista-ent li,#voces-ent li{display:flex;gap:14px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--linea)}
 #lista-ent span,#voces-ent span{flex:1;min-width:0;overflow-wrap:anywhere}
+#funciones{list-style:none;margin:0;padding:0}
+#funciones li{display:flex;gap:14px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--linea)}
+#funciones span{flex:1}
+#funciones small{color:var(--tenue);font-size:15px;font-variant-numeric:tabular-nums}
+#funciones .suave{min-width:92px}
+#funciones .seguro{color:var(--rosa-t);border-color:var(--rosa-t)}
+#dice-funciones{color:var(--texto)}
+#dice-funciones:empty{display:none}
 #lista-ent small,#voces-ent small{color:var(--tenue);font-size:15px;font-variant-numeric:tabular-nums}
 #medidor{margin:18px 0 20px}
 .barra{height:10px;border-radius:5px;background:linear-gradient(90deg,var(--m1) 0 16%,var(--m2) 16% 50%,var(--m3) 50%);overflow:hidden}

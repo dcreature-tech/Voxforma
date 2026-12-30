@@ -5,6 +5,7 @@ import hashlib, json, os, queue, re, secrets, shutil, socket, subprocess, sys, t
 from datetime import datetime
 from pathlib import Path
 from motores import formantes
+from motores.funciones import FUNCIONES, borrar_sobrantes, guardar_quitadas, instaladas, libera, quitadas, tarjeta_antigua
 from motores.idioma import idioma_sistema
 
 BASE = Path(__file__).resolve().parent
@@ -267,6 +268,8 @@ def primero_que_exista(*rutas):
 
 
 class Motor:
+    sin_tarjeta = None
+
     def __init__(self, nombre, python, script, raiz):
         self.nombre, self.python, self.script, self.raiz = nombre, python, script, raiz
         self.proceso, self.cargado, self.usado = None, False, 0.0
@@ -282,6 +285,10 @@ class Motor:
             raise Problema(f"Falta {self.nombre} en la carpeta de Voxforma.")
         entorno = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "PYTHONNOUSERSITE": "1",
                    "PATH": str(APPLIO) + os.pathsep + os.environ.get("PATH", "")}
+        if Motor.sin_tarjeta is None:       # con una tarjeta demasiado antigua PyTorch falla a mitad: mejor que ni la use
+            Motor.sin_tarjeta = tarjeta_antigua()
+        if Motor.sin_tarjeta:
+            entorno["CUDA_VISIBLE_DEVICES"] = "-1"
         with open(self.registro, "w", encoding="utf-8") as r:
             self.proceso = subprocess.Popen([self.python, "-u", str(self.script), str(self.raiz)], stdin=subprocess.PIPE,
                                             stdout=subprocess.PIPE, stderr=r, env=entorno, creationflags=SIN_VENTANA)
@@ -342,16 +349,22 @@ class Motor:
 
 
 PYTHON = str(Path(sys.executable).with_name("python.exe")) if WINDOWS else sys.executable
-qwen = Motor("el motor de voz", PYTHON if MODELOS_VOZ.is_dir() and any(MODELOS_VOZ.glob("*/*.safetensors")) else None, Path(os.environ.get("VOXFORMA_MOTOR_QWEN", BASE / "motores/motor_qwen.py")), MODELOS_VOZ)
+qwen = Motor("el motor de voz", PYTHON, Path(os.environ.get("VOXFORMA_MOTOR_QWEN", BASE / "motores/motor_qwen.py")), MODELOS_VOZ)
 rvc = Motor("el cambio de voz", (PYTHON if PROPIO else primero_que_exista(APPLIO / "env/python.exe")) if (APPLIO / "rvc").is_dir() else None, BASE / "motores/motor_rvc.py", APPLIO)
 uvr = Motor("el separador", PYTHON, BASE / "motores/motor_uvr.py", SEPARAR if SEPARAR and SEPARAR.is_dir() else UVR)
-entrenador = Motor("el entrenador", PYTHON if (APPLIO / "rvc/models/pretraineds").is_dir() else None, BASE / "motores/motor_entrenar.py", APPLIO)
+entrenador = Motor("el entrenador", PYTHON if (APPLIO / "rvc").is_dir() else None, BASE / "motores/motor_entrenar.py", APPLIO)
 MOTORES = (qwen, rvc, uvr, entrenador)
-MODELO_VOZ = {"clonar": "Base", "inventar": "VoiceDesign"}       # se instalan por separado
+if PROPIO and quitadas(BASE):       # por si Windows no dejo borrar algo al quitar una funcion
+    borrar_sobrantes(BASE, set(FUNCIONES) - quitadas(BASE))
 
 
-def voz_instalada(tipo):
-    return any((MODELOS_VOZ / MODELO_VOZ[tipo]).glob("*.safetensors"))
+def funciones_puestas():
+    return instaladas(BASE) if PROPIO else list(FUNCIONES)
+
+
+def hace_falta(f):
+    if f not in funciones_puestas():
+        raise Problema(f"La función {f.capitalize()} no está instalada. Puedes añadirla en Ajustes.")
 
 
 def dejar_solo(motor):
@@ -607,13 +620,13 @@ def anotar(d):
     ultimo["resultados"].append(d["id"])
 
 
-SIN_INSTALAR = {"clonar": "Clonar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.",
-                "inventar": "Inventar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta."}
-
-
 def preparar_pedido(p):
     """Revisa todo antes de empezar, para avisar de los errores enseguida."""
     t = {"tipo": p.get("tipo")}
+    if t["tipo"] in FUNCIONES:
+        hace_falta(t["tipo"])
+    if (p.get("applio") or {}).get("voz"):
+        hace_falta("convertir")
     t["applio"], t["voz"] = limpiar_applio(p.get("applio")) if t["tipo"] != "separar" else (None, None)
     if t["tipo"] in ("convertir", "separar"):
         if t["tipo"] == "separar":
@@ -650,8 +663,6 @@ def preparar_pedido(p):
         return t
     if t["tipo"] not in ("inventar", "clonar"):
         raise Problema("Pedido no válido.")
-    if not voz_instalada(t["tipo"]):
-        raise Problema(SIN_INSTALAR[t["tipo"]])
     t["texto"] = str(p.get("texto") or "").strip()
     if not t["texto"]:
         raise Problema("Escribe lo que tiene que decir la voz.")
@@ -663,8 +674,8 @@ def preparar_pedido(p):
         t["descripcion"] = str(p.get("descripcion") or "").strip()
         if not t["descripcion"]:
             raise Problema("Describe cómo suena la voz.")
-        if len(t["texto"]) > 600 and not voz_instalada("clonar"):       # el motor clona el resto de un texto largo a partir del primer trozo
-            raise Problema("Para inventar con textos de más de 600 caracteres hace falta tener también Clonar. Acorta el texto, o añade Clonar con «Instalar - Install.bat».")
+        if len(t["texto"]) > 600 and "clonar" not in funciones_puestas():       # el motor clona el resto de un texto largo a partir del primer trozo
+            raise Problema("Para inventar con textos de más de 600 caracteres hace falta tener también Clonar. Acorta el texto, o añade Clonar en Ajustes.")
         t["versiones"] = min(3, max(1, int(p.get("versiones") or 1)))
         return t
     r = p.get("referencia") or {}
@@ -1010,7 +1021,7 @@ def portada():
     """La pagina sale ya con el idioma y el tema elegidos, para que no parpadee al abrir."""
     datos = json.dumps(AJUSTES, ensure_ascii=False).replace("<", "\\u003c")
     s = (BASE / "web" / "index.html").read_text(encoding="utf-8")
-    s = s.replace('<html lang="es">', f'<html lang="{AJUSTES["idioma"]}">').replace("/*AJUSTES*/{}", datos).replace('/*APOYO*/""', json.dumps(enlace_apoyo()))
+    s = s.replace('<html lang="es">', f'<html lang="{AJUSTES["idioma"]}">').replace("/*AJUSTES*/{}", datos).replace('/*APOYO*/""', json.dumps(enlace_apoyo())).replace('/*FUNCIONES*/["inventar", "clonar", "convertir", "separar", "entrenar"]', json.dumps(funciones_puestas()))
     return HTMLResponse(re.sub(r'(src|href)="(\w+\.(?:js|css))"', rf'\1="\2?v={version_web()}"', s))
 
 
@@ -1068,6 +1079,47 @@ def recargar_todo():
     return {"reinicia": False}
 
 
+@app.get("/api/funciones")
+def ver_funciones():
+    """Las cinco funciones, si estan instaladas y cuanto espacio devuelve quitar cada una."""
+    hay = funciones_puestas()
+    return [{"id": f, "instalada": f in hay, "libera": libera(BASE, f) if PROPIO and f in hay else 0} for f in FUNCIONES]
+
+
+@app.delete("/api/funciones/{f}")
+def quitar_funcion(f: str):
+    with candado:
+        hay = funciones_puestas()
+        if trabajo:
+            raise Problema("Voxforma está trabajando. Espera a que termine o cancélalo.")
+        if not PROPIO or f not in hay:
+            raise Problema("Esa función no está instalada.")
+        if len(hay) == 1:
+            raise Problema("Es la única función que queda. Para quitar Voxforma entero, ciérralo y borra su carpeta.")
+        quedan = [x for x in hay if x != f]
+        antes = libera(BASE, f)
+        for m in MOTORES:       # pueden tener el modelo abierto
+            m.matar()
+        guardar_quitadas(BASE, set(FUNCIONES) - set(quedan))
+        mal = borrar_sobrantes(BASE, quedan)
+        huellas.clear()
+    if mal:
+        raise Problema("La función ya no está, pero Windows no dejó borrar todos sus archivos. Se borrarán la próxima vez que abras Voxforma.")
+    return {"liberado": antes, "funciones": quedan}
+
+
+@app.post("/api/funciones/{f}")
+def anadir_funcion(f: str):
+    """Abre el instalador con esa funcion marcada: descarga solo lo que falta. Voxforma puede seguir abierto."""
+    instalador = BASE / "Instalar - Install.bat"
+    if f not in FUNCIONES or f in funciones_puestas():
+        raise Problema("Esa función ya está instalada.")
+    if not WINDOWS or not instalador.is_file():
+        raise Problema("No encuentro «Instalar - Install.bat» en la carpeta de Voxforma.")
+    subprocess.Popen(["cmd.exe", "/c", str(instalador)], cwd=str(BASE), env={**os.environ, "VOXFORMA_ANADIR": f}, creationflags=0x00000010)     # con su propia consola
+    return {"ok": True}
+
+
 @app.get("/api/estado")
 def estado():
     global ultima_visita
@@ -1077,7 +1129,7 @@ def estado():
         t["segundos"] = int(time.time() - t["inicio"])
         t.pop("cancelar", None)
     return {"trabajo": t or None, "error": ultimo["error"], "resultados": ultimo["resultados"], "otro_servidor": otro_servidor(),
-            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "sin_instalar": [m for m in MODELO_VOZ if not voz_instalada(m)], "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
+            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "funciones": funciones_puestas(), "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
 
 
 @app.get("/api/trabajo/{numero}")
@@ -1216,6 +1268,7 @@ def preparar_voz(p: dict):
     ids = [a["id"] for a in lista]
     if not ids:
         raise Problema("Añade al menos un audio de la voz.")
+    hace_falta("entrenar")
     with candado:
         return empezar({"audios": [ruta_id(TEMP, a, ".wav") for a in ids], "ids": ids, "lista": lista, "limpiar": bool(p.get("limpiar", True)), "solo": bool(p.get("solo", True))}, preparar_entreno)
 
@@ -1356,6 +1409,7 @@ def entrenar(p: dict):
     nombre = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", str(p.get("nombre") or "")).strip(" .")[:60]
     if not nombre:
         raise Problema("Ponle un nombre a la voz.")
+    hace_falta("entrenar")
     if entreno.get("fase") != "preparado" or not (CARPETA_ENTRENO / entreno["archivo"]).is_file():
         raise Problema("Primero prepara el audio.")
     with candado:

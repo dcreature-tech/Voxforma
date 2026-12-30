@@ -5,11 +5,11 @@ It brings together in one window what Qwen3-TTS, Applio (RVC) and Ultimate Vocal
 
 ## Install
 
-You need 64-bit Windows 10 or 11, an **NVIDIA** graphics card (8 GB or more is best), about 21 GB of free space (less if you leave out Clone or Create), and internet only to install.
+You need 64-bit Windows 10 or 11, an **NVIDIA** GTX 16, RTX 20 or newer graphics card (8 GB or more is best), about 20 GB of free space (less if you do not install everything), and internet only to install.
 
 1. Download the Voxforma `.zip` (green **Code** button, then **Download ZIP**) and extract all of it.
 2. Open **Instalar - Install.bat**. If Windows warns that it does not recognize the app, click **More info** and **Run anyway**.
-3. Choose the folder, tick Clone, Create or both, and press **Install**. With everything, it downloads about 14 GB. If it is interrupted, open it again and it continues where it left off.
+3. Choose the folder, tick the features you want and press **Install**. With everything, it downloads about 14 GB. If it is interrupted, open it again and it continues where it left off.
 
 A shortcut is left on your desktop. To update, do the same over the same folder: it only downloads what is missing and leaves your voices and audio alone. To remove it, delete the folder.
 
@@ -24,7 +24,7 @@ A shortcut is left on your desktop. To update, do the same over the same folder:
 | **Train** | Builds a new RVC voice from someone's recordings. It cleans them first by itself: removes music, echo and noise if there are any, trims silences and sets aside other people speaking. You can play each voice it found, choose, and cut out by hand whatever does not belong. |
 
 In Create and Clone, the result can also be passed through an RVC voice. All audio appears in “Your audio”, with WAV or MP3 download, a timeline to jump anywhere, and how long each one took to make.
-Settings has the language (Spanish or English), 20 themes, a pure black background, text size, how it opens, the sound notice, when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
+Settings has the language (Spanish or English), 20 themes, a pure black background, text size, how it opens, the sound notice, which features are installed (remove them to free up space, add them back later), when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
 
 **Limits:** it does not change voices live, it cannot separate two people speaking at the same time, and spoken texts come in Spanish, English, Portuguese, French, Italian, German, Japanese, Korean, Chinese and Russian. It is designed for 8 GB NVIDIA cards.
 
@@ -63,6 +63,7 @@ Good to know before touching anything:
 - `torch.backends.cudnn.benchmark = True` hung training on an RTX 5060: do not enable it.
 - Windows does not allow replacing a file that someone is reading: use `reemplazar()`.
 - Training does not use Applio's trainer: it sets aside fragments it never trains on, measures with them and saves the best point, not the last one.
+- `motores/funciones.py` knows which features are installed (`funciones.json`) and which files each one uses. A new model goes in `piezas.json` with `para` and the features that need it.
 - `motores/instalar.py` is the installer (a tkinter window). What it downloads is in `motores/piezas.json`, with the address, size and SHA-256 hash of each file.
 
 ## Responsible use

@@ -17,15 +17,15 @@ Create, copy, change, separate and train voices on your own Windows PC. One wind
 | **Train** | Builds a new RVC voice from someone's recordings. It cleans them first by itself: removes music, echo and noise if there are any, trims silences and sets aside other people speaking. You can play each voice it found, choose, and cut out by hand whatever does not belong. |
 
 In Create and Clone, the result can also be passed through an RVC voice. All audio appears in “Your audio”, with WAV or MP3 download, a timeline to jump anywhere, and how long each one took to make.
-Settings has the language (Spanish or English), 20 themes, a pure black background, text size, how it opens, the sound notice, when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
+Settings has the language (Spanish or English), 20 themes, a pure black background, text size, how it opens, the sound notice, which features are installed (remove them to free up space, add them back later), when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
 
 ## What you need
 
 | | |
 |---|---|
 | **System** | 64-bit Windows 10 or 11 |
-| **Graphics card** | NVIDIA, ideally with 8 GB of memory or more, with an up-to-date driver. It will not work well without one |
-| **Free space** | About 21 GB during installation. Clone and Create are chosen separately: about 4 GB less without one of them, about 8 GB less without both |
+| **Graphics card** | NVIDIA GTX 16, RTX 20 or newer, ideally with 8 GB of memory or more, with an up-to-date driver. GTX 10 and older do not work, because PyTorch no longer supports them. Without a compatible card it is very slow and some features may fail |
+| **Free space** | About 20 GB during installation with everything. You can choose which features to install: without Create and Clone, about 12 GB is enough |
 | **Internet** | Only to install: it downloads about 14 GB |
 | **Browser** | Edge (included with Windows) or Chrome, to show the window |
 
@@ -35,7 +35,7 @@ You do not need to install Python, Applio, Qwen3-TTS or Ultimate Vocal Remover.
 
 1. [Download the `.zip`](https://github.com/dcreature-tech/Voxforma/archive/refs/heads/main.zip) (or green **Code** button, then **Download ZIP**) and extract all of it: right click, **Extract all**.
 2. Open **Instalar - Install.bat**. If Windows warns that it does not recognize the app, click **More info** and **Run anyway**.
-3. Choose the folder, tick Clone, Create or both, and press **Install**. With everything, it downloads about 14 GB. If it is interrupted, open it again and it continues where it left off.
+3. Choose the folder, tick the features you want and press **Install**. With everything, it downloads about 14 GB. If it is interrupted, open it again and it continues where it left off.
 
 A shortcut is left on your desktop. To update, do the same over the same folder: it only downloads what is missing and leaves your voices and audio alone. To remove it, delete the folder.
 
@@ -81,13 +81,16 @@ Full guide: [librerias/guia_en.md](librerias/guia_en.md).
 ## If something fails
 
 - **Windows does not let you open the installer:** it is not signed. Click **More info** and **Run anyway**.
-- **Adding Clone or Create later:** close Voxforma, open **Instalar - Install.bat** in its folder and tick what is missing. Without Clone, Create only accepts texts of up to 600 characters.
-- **Freeing up space:** if you do not use Create, close Voxforma and delete `modelos\voz\VoiceDesign`. If you do not use Clone, delete `modelos\voz\Base`.
+- **Freeing up space:** in Settings, “Installed features”, remove the ones you do not use. Their models are deleted and their tab disappears; your voices and audio stay. **Add** brings them back at any time.
+- **“Is too old”:** your card is older than the GTX 16 and RTX 20 series. You can install, but it will run without using the card, very slowly.
+- **An RVC voice asks to download a file:** a few voices were trained with a different model (378 MB). It is downloaded only the first time you use one of them.
 - **The download is interrupted:** open **Instalar - Install.bat** again. It continues where it left off.
 - **“No NVIDIA graphics card was found”:** install the driver from nvidia.com and try again.
 - **The card runs out of memory:** close games and other programs that use it.
 - **The voice in a song is hard to understand:** lower the similarity to the chosen voice, or separate the backing vocals.
 - **Anything else:** [open an issue](https://github.com/dcreature-tech/Voxforma/issues) saying what you were doing, and attach the file from the `registro` folder (`instalacion.txt` if it happened while installing). Check it first: it may contain names of your folders and audio.
+
+Without Clone installed, Create only accepts texts of up to 600 characters.
 
 ## Limits
 

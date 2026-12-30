@@ -5,11 +5,11 @@ Une en una sola ventana lo que hacían Qwen3-TTS, Applio (RVC) y Ultimate Vocal 
 
 ## Instalar
 
-Hace falta Windows 10 u 11 de 64 bits, una tarjeta gráfica **NVIDIA** (mejor con 8 GB o más), unos 21 GB libres (menos si no instalas Clonar o Inventar) e internet solo para instalar.
+Hace falta Windows 10 u 11 de 64 bits, una tarjeta gráfica **NVIDIA** GTX 16, RTX 20 o más nueva (mejor con 8 GB o más), unos 20 GB libres (menos si no instalas todo) e internet solo para instalar.
 
 1. Descarga el `.zip` de Voxforma (botón verde **Code** y luego **Download ZIP**) y descomprímelo entero.
 2. Abre **Instalar - Install.bat**. Si Windows avisa de que no conoce el programa, pulsa **Más información** y **Ejecutar de todas formas**.
-3. Elige la carpeta, marca si quieres Clonar, Inventar o los dos, y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
+3. Elige la carpeta, marca las funciones que quieras y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
 
 Al terminar queda un acceso directo en el escritorio. Para poner una versión nueva, haz lo mismo sobre la misma carpeta: solo baja lo que falte y no toca tus voces ni tus audios. Para quitarlo, borra la carpeta.
 
@@ -24,7 +24,7 @@ Al terminar queda un acceso directo en el escritorio. Para poner una versión nu
 | **Entrenar** | Crea una voz RVC nueva con audios de una persona. Antes los limpia solo: quita música, eco y ruido si los hay, recorta silencios y aparta a otras personas que hablen. Se puede escuchar cada voz encontrada, elegir y cortar a mano lo que sobre. |
 
 En Inventar y Clonar, el resultado se puede pasar además por una voz RVC. Todos los audios aparecen en «Tus audios», con descarga en WAV o MP3, una línea de tiempo para saltar a cualquier punto y lo que tardó cada uno en hacerse.
-En Ajustes están el idioma (español o inglés), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
+En Ajustes están el idioma (español o inglés), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas (se pueden quitar para liberar espacio y volver a añadir), cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
 
 **Límites:** no cambia la voz en vivo, no separa a dos personas que hablan a la vez y los textos hablados salen en español, inglés, portugués, francés, italiano, alemán, japonés, coreano, chino y ruso. Está pensado para tarjetas NVIDIA de 8 GB.
 
@@ -59,6 +59,7 @@ Cosas que conviene saber antes de tocar algo:
 - `torch.backends.cudnn.benchmark = True` dejó colgado el entrenamiento en una RTX 5060: no activarlo.
 - Windows no deja reemplazar un archivo que alguien está leyendo: usar `reemplazar()`.
 - El entrenamiento no usa el de Applio: aparta fragmentos que nunca entrena, mide con ellos y guarda el mejor punto, no el último.
+- `motores/funciones.py` sabe qué funciones están instaladas (`funciones.json`) y qué archivos usa cada una. Un modelo nuevo se apunta en `piezas.json` con `para` y las funciones que lo necesitan.
 - `motores/instalar.py` es el instalador (ventana de tkinter). Lo que descarga está en `motores/piezas.json`, con la dirección, el tamaño y la huella SHA-256 de cada archivo.
 
 ## Uso responsable

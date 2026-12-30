@@ -8,6 +8,7 @@
 <script>
 const AJUSTES = Object.assign({idioma: 'es', tema: 'oscuro', negro: false, texto: 1, ventana: 'maximizada', sonido: false, soltar: 10, fondo: false}, /*AJUSTES*/{});
 const APOYO = /*APOYO*/"";
+const FUNCIONES = /*FUNCIONES*/["inventar", "clonar", "convertir", "separar", "entrenar"];
 function ponerTema() {
   const r = document.documentElement;
   r.dataset.tema = AJUSTES.tema === 'sistema' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro') : AJUSTES.tema;
@@ -156,7 +157,7 @@ ponerTema();
     <p class="ayuda" id="tarda"></p>
   </section>
 
-  <section data-en="inventar clonar convertir">
+  <section data-en="inventar clonar convertir" id="caja-applio">
     <h2 class="pregunta" id="pregunta-applio"></h2>
     <div id="applio" class="voces" role="radiogroup" aria-labelledby="pregunta-applio"></div>
     <input type="file" id="archivo-voz" accept=".pth,.index,.zip" multiple hidden>
@@ -255,6 +256,10 @@ ponerTema();
     <div><p class="campo">En segundo plano</p>
       <label class="casilla"><input type="checkbox" id="c-fondo"> Tener Voxforma siempre listo</label>
       <p class="ayuda">Arranca con Windows sin abrir la ventana, para responder al momento desde la terminal o cuando se lo pidas a Claude. La tarjeta gráfica queda libre hasta que haga algo.</p></div>
+    <div><p class="campo" id="t-funciones">Funciones instaladas</p>
+      <ul id="funciones" aria-labelledby="t-funciones"></ul>
+      <p class="ayuda" id="dice-funciones" role="status"></p>
+      <p class="ayuda">Quita las que no uses para liberar espacio. Tus voces y audios no se borran, y puedes volver a añadirlas cuando quieras. Algunas comparten archivos, así que cuentan solo cuando quitas la última que los usa.</p></div>
     <div><p class="campo">Carpetas</p>
       <div class="linea"><button type="button" class="suave" id="c-audios">Abrir carpeta de audios</button><button type="button" class="suave" id="c-voces">Abrir carpeta de voces</button></div></div>
     <div id="caja-apoyo" hidden><p class="campo">Voxforma es gratis</p>

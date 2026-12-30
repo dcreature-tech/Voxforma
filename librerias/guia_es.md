@@ -24,6 +24,8 @@ voxforma borrar-voz "Ana" --si
 voxforma ajustes tema=lavanda negro=si
 voxforma estado | voces | modelos | audios | ajustes | cancelar | terminar | soltar-gpu | recargar | abrir | cerrar
 voxforma lote ordenes.txt
+voxforma funciones      (las instaladas y lo que ocupa cada una)
+voxforma quitar-funcion clonar --si      (para volver a ponerla: Ajustes, Añadir)
 ```
 
 - Un AUDIO puede ser un archivo, `ultimo`, o el identificador que da `voxforma audios` (con `--pista N` si tiene varias).

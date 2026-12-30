@@ -490,6 +490,19 @@ def o_borrar_voz(a):
     return {"borrada": v["nombre"]}, [t("Borrada.")]
 
 
+def o_funciones(a):
+    f = api("funciones")
+    peso = lambda b: f"{b / 1e9:.1f} GB" if b >= 1e9 else f"{b / 1e6:.0f} MB"
+    return {"funciones": f}, [f"{mostrar(EN.ORDENES, x['id']):10}" + (t("No instalada") if not x["instalada"] else t("Libera {b}", b=peso(x["libera"])) if x["libera"] else t("No libera espacio")) for x in f]
+
+
+def o_quitar_funcion(a):
+    f = al_espanol(EN.ORDENES, a.funcion)
+    seguro(a, t("la función «{x}» y los archivos que solo usa ella", x=mostrar(EN.ORDENES, f)))
+    r = api(f"funciones/{f}", metodo="DELETE")
+    return r, [t("Función quitada. Se liberaron {n} MB.", n=round(r["liberado"] / 1e6))]
+
+
 def o_anadir_voz(a):
     marca = "voxforma" + os.urandom(12).hex()
     partes = b"".join(f'--{marca}\r\nContent-Disposition: form-data; name="archivos"; filename="{r.name}"\r\n\r\n'.encode() + r.read_bytes() + b"\r\n" for r in map(archivo, a.archivos))
@@ -732,6 +745,8 @@ def lector():
     orden("soltar-gpu", simple("soltar-gpu", "La tarjeta gráfica está libre."), "liberar la tarjeta gráfica")
     orden("recargar", o_recargar, "volver a mirar voces y modelos")
     orden("abrir", o_abrir, "abrir la ventana")
+    orden("funciones", o_funciones, "funciones instaladas y cuánto espacio libera quitar cada una")
+    orden("quitar-funcion", o_quitar_funcion, "quitar una función para liberar espacio; se vuelve a poner con el instalador", si).add_argument("funcion", choices=("inventar", "clonar", "convertir", "separar", "entrenar"))
     orden("cerrar", o_cerrar, "apagar Voxforma del todo")
     orden("lote", o_lote, "hacer varias órdenes seguidas").add_argument("lista", help="archivo de texto con una orden por línea, sin la palabra voxforma")
     return p

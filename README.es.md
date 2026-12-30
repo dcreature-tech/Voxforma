@@ -17,15 +17,15 @@ Crea, copia, cambia, separa y entrena voces en tu propia PC con Windows. Una sol
 | **Entrenar** | Crea una voz RVC nueva con audios de una persona. Antes los limpia solo: quita música, eco y ruido si los hay, recorta silencios y aparta a otras personas que hablen. Se puede escuchar cada voz encontrada, elegir y cortar a mano lo que sobre. |
 
 En Inventar y Clonar, el resultado se puede pasar además por una voz RVC. Todos los audios aparecen en «Tus audios», con descarga en WAV o MP3, una línea de tiempo para saltar a cualquier punto y lo que tardó cada uno en hacerse.
-En Ajustes están el idioma (español o inglés), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
+En Ajustes están el idioma (español o inglés), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
 
 ## Qué necesitas
 
 | | |
 |---|---|
 | **Sistema** | Windows 10 u 11 de 64 bits |
-| **Tarjeta gráfica** | NVIDIA, mejor con 8 GB de memoria o más, con el controlador actualizado. Sin ella no funcionará bien |
-| **Espacio libre** | Unos 21 GB durante la instalación. Clonar e Inventar se eligen por separado: sin uno de ellos hacen falta unos 4 GB menos; sin los dos, unos 8 GB menos |
+| **Tarjeta gráfica** | NVIDIA GTX 16, RTX 20 o más nueva, mejor con 8 GB de memoria o más, con el controlador actualizado. Las GTX 10 y anteriores no sirven, porque PyTorch ya no las admite. Sin una tarjeta compatible va muy lento y algunas funciones pueden fallar |
+| **Espacio libre** | Unos 20 GB durante la instalación con todo. Puedes elegir qué funciones instalar: sin Inventar ni Clonar bastan unos 12 GB |
 | **Internet** | Solo para instalar: baja unos 14 GB |
 | **Navegador** | Edge (ya viene con Windows) o Chrome, para mostrar la ventana |
 
@@ -35,7 +35,7 @@ No hace falta instalar Python, Applio, Qwen3-TTS ni Ultimate Vocal Remover.
 
 1. [Descarga el `.zip`](https://github.com/dcreature-tech/Voxforma/archive/refs/heads/main.zip) (o botón verde **Code** y **Download ZIP**) y descomprímelo entero: clic derecho, **Extraer todo**.
 2. Abre **Instalar - Install.bat**. Si Windows avisa de que no conoce el programa, pulsa **Más información** y **Ejecutar de todas formas**.
-3. Elige la carpeta, marca si quieres Clonar, Inventar o los dos, y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
+3. Elige la carpeta, marca las funciones que quieras y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
 
 Al terminar queda un acceso directo en el escritorio. Para poner una versión nueva, haz lo mismo sobre la misma carpeta: solo baja lo que falte y no toca tus voces ni tus audios. Para quitarlo, borra la carpeta.
 
@@ -79,13 +79,16 @@ Guía completa: [librerias/guia_es.md](librerias/guia_es.md).
 ## Si algo falla
 
 - **Windows no deja abrir el instalador:** no está firmado. Pulsa **Más información** y **Ejecutar de todas formas**.
-- **Añadir Clonar o Inventar después:** cierra Voxforma, abre **Instalar - Install.bat** en su carpeta y marca lo que falta. Inventar, sin Clonar, solo admite textos de hasta 600 caracteres.
-- **Liberar espacio:** si no usas Inventar, cierra Voxforma y borra `modelos\voz\VoiceDesign`. Si no usas Clonar, borra `modelos\voz\Base`.
+- **Liberar espacio:** en Ajustes, «Funciones instaladas», quita las que no uses. Se borran sus modelos y desaparece su pestaña; tus voces y audios se quedan. Con **Añadir** vuelven cuando quieras.
+- **«Es demasiado antigua»:** tu tarjeta es anterior a las GTX 16 y RTX 20. Puedes instalar, pero irá sin usar la tarjeta, muy lento.
+- **Una voz RVC pide descargar un archivo:** unas pocas voces se entrenaron con otro modelo (378 MB). Se baja solo la primera vez que usas una de ellas.
 - **La descarga se corta:** abre otra vez **Instalar - Install.bat**. Sigue donde iba.
 - **«No encuentro una tarjeta NVIDIA»:** instala el controlador desde nvidia.com y vuelve a intentarlo.
 - **Falta memoria de la tarjeta:** cierra juegos y otros programas que la usen.
 - **La voz de una canción no se entiende:** baja el parecido a la voz elegida, o separa los coros.
 - **Otra cosa:** [abre un aviso](https://github.com/dcreature-tech/Voxforma/issues) contando qué hacías y adjunta el archivo de la carpeta `registro` (`instalacion.txt` si fue al instalar). Míralo antes: puede contener nombres de tus carpetas y audios.
+
+Inventar, sin Clonar instalado, solo admite textos de hasta 600 caracteres.
 
 ## Límites
 

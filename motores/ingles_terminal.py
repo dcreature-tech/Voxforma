@@ -2,7 +2,7 @@
 ORDENES = {"inventar": "create", "clonar": "clone", "convertir": "convert", "separar": "separate", "cortar": "cut", "entrenar": "train", "terminar": "finish", "cancelar": "cancel",
            "estado": "status", "voces": "voices", "anadir-voz": "add-voice", "guardar-voz": "save-voice", "borrar-voz": "delete-voice", "modelos": "models",
            "audios": "audios", "copiar": "copy", "mezcla": "mix", "borrar": "delete", "ajustes": "settings", "soltar-gpu": "free-gpu", "recargar": "reload",
-           "abrir": "open", "cerrar": "close", "lote": "batch"}
+           "abrir": "open", "cerrar": "close", "lote": "batch", "funciones": "features", "quitar-funcion": "remove-feature"}
 OPCIONES = {"--salida": "--output", "--archivo": "--file", "--idioma": "--language", "--voz": "--voice", "--octava": "--octave", "--formantes": "--formants", "--fuerza": "--strength", "--tono": "--pitch",
             "--parecido": "--match", "--suavidad": "--softness", "--volumen": "--volume", "--metodo": "--method", "--quitar-ruido": "--denoise",
             "--por-partes": "--in-parts", "--afinar": "--autotune", "--pista": "--track", "--si": "--yes", "--descripcion": "--description",
@@ -14,6 +14,9 @@ VALORES = {"mujer": "female", "hombre": "male", "grave": "low", "aguda": "high",
 AJUSTES = {"idioma": "language", "tema": "theme", "negro": "black", "texto": "text", "ventana": "window", "sonido": "sound", "soltar": "release", "fondo": "background"}
 VALORES_AJUSTES = {"oscuro": "dark", "claro": "light", "sistema": "system", "oceano": "ocean", "ciruela": "plum", "dinamico": "dynamic", "miaupuchino": "catppuccin", "manzana": "green-apple", "lavanda": "lavender", "crepusculo": "midnight-dusk", "norteno": "nord", "daiquiri": "strawberry", "turquesa": "turquoise", "marea": "tidal-wave", "yinyang": "yin-yang", "tokyo": "tokyo-night", "monocromo": "monochrome", "maximizada": "maximized", "si": "yes"}
 TEXTOS = {
+    "funciones instaladas y cuánto espacio libera quitar cada una": "installed features and how much space removing each one frees", "funcion": "feature",
+    "quitar una función para liberar espacio; se vuelve a poner con el instalador": "remove a feature to free up space; add it back with the installer",
+    "la función «{x}» y los archivos que solo usa ella": "the “{x}” feature and the files only it uses", "Función quitada. Se liberaron {n} MB.": "Feature removed. {n} MB freed.",
     # nombres de lo que se escribe en cada orden
     "ORDEN": "COMMAND", "NOMBRE": "NAME", "RUTA": "PATH", "SEG": "SEC", "TEXTO": "TEXT", "TXT": "TXT", "AUDIO": "AUDIO", "AJUSTE=VALOR": "SETTING=VALUE", "N": "N", "%": "%",
     "texto": "text", "nombre": "name", "archivos": "files", "cuantos": "count", "db": "db", "lista": "list",

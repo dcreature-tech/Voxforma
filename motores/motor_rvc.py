@@ -1,7 +1,8 @@
 """Motor de conversion de Applio (RVC). Recibe la carpeta que contiene rvc."""
-import contextlib, gc, io, os, sys
+import contextlib, gc, hashlib, io, os, sys, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comun import Aviso, atender, responder
+from funciones import MODELOS
 
 RAIZ = os.path.abspath(sys.argv[1])
 os.chdir(RAIZ)               # Applio busca sus archivos desde la carpeta actual
@@ -23,10 +24,35 @@ def preparar():
 
 
 def extractor(vc):
-    """Usa el extractor con que se entreno la voz, si esta descargado; si no, el normal de Applio."""
+    """Usa el extractor con que se entreno la voz. Casi todas llevan el normal; el japones se descarga la primera vez que hace falta."""
     nombre = (vc.cpt or {}).get("embedder_model") or "contentvec"
-    carpeta = os.path.join("rvc", "models", "embedders", nombre.replace("-hubert-base", "_hubert_base"))
-    return nombre if os.path.isfile(os.path.join(carpeta, "pytorch_model.bin")) else "contentvec"
+    ruta = os.path.join("rvc", "models", "embedders", nombre.replace("-hubert-base", "_hubert_base"), "pytorch_model.bin")
+    if not os.path.isfile(ruta):
+        pieza = next((p for p in MODELOS if p.get("a_pedido") and p["destino"].endswith(ruta.replace(os.sep, "/"))), None)
+        if not pieza:
+            return "contentvec"
+        descargar(pieza, ruta)
+    return nombre
+
+
+def descargar(pieza, ruta):
+    parcial, sha, n = ruta + ".parcial", hashlib.sha256(), 0
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(pieza["url"][0], headers={"User-Agent": "Voxforma"}), timeout=40) as s, open(parcial, "wb") as f:
+            while b := s.read(1 << 20):
+                f.write(b)
+                sha.update(b)
+                n += len(b)
+                responder(tipo="etapa", texto="Descargando un archivo que necesita esta voz (solo la primera vez)", hecho=n >> 20, total=pieza["bytes"] >> 20)
+        if sha.hexdigest() != pieza["sha256"]:
+            raise OSError("huella")
+        os.replace(parcial, ruta)
+    except OSError as e:
+        print("descarga:", repr(e), file=sys.stderr)
+        if os.path.isfile(parcial):
+            os.unlink(parcial)
+        raise Aviso("Esta voz necesita un archivo de 378 MB que no se pudo descargar. Conéctate a internet y vuelve a intentarlo.")
 
 
 class Copia(io.TextIOBase):

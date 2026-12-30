@@ -26,7 +26,7 @@ function leerColores() {
   $('meta[name=theme-color]').content = v('hondo');
 }
 leerColores();
-const est = {modo: 'inventar', applio: null, voces: [], guardadas: [], guardada: null, ref: null, conv: null, sep: null, tarea: 'voz', modelos: [], ent: [], entreno: null,  res: [], nuevos: [], trabajo: null, sonando: null, previo: {}};
+const est = {funciones: [], modo: 'inventar', applio: null, voces: [], guardadas: [], guardada: null, ref: null, conv: null, sep: null, tarea: 'voz', modelos: [], ent: [], entreno: null,  res: [], nuevos: [], trabajo: null, sonando: null, previo: {}};
 
 const el = (tag, props = {}, ...hijos) => { const e = Object.assign(document.createElement(tag), props); e.append(...hijos); return e; };
 const memoria = { leer() { try { return JSON.parse(localStorage.voxforma || localStorage.timbre || '{}'); } catch { return {}; } },
@@ -111,14 +111,37 @@ function modo(m, quedarse) {
   est.modo = m; memoria.poner({modo: m}); if (!quedarse) $('.cuerpo').scrollTop = 0;
   $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.modo === m));
   $$('[data-en]').forEach(s => s.hidden = !s.dataset.en.split(' ').includes(m));
+  $('#caja-applio').hidden ||= !hay('convertir');
   $('#pregunta-applio').textContent = m === 'convertir' ? T('¿A qué voz?') : T('¿Cambiarla por una de tus voces?');
-  pintarApplio(); pintarMusica(); pintarEntreno(); pintarCinta(); avisarInstalar(); if (m === 'clonar') pintarCorte();
+  pintarApplio(); pintarMusica(); pintarEntreno(); pintarCinta(); if (m === 'clonar') pintarCorte();
 }
-/* Inventar y Clonar se instalan por separado: solo se avisa en la pestaña del que falta */
-function avisarInstalar() {
-  const f = est.sinInstalar || [];
-  avisar('sininstalar', f.length === 1 && f[0] === est.modo ? T(est.modo === 'clonar' ? 'Clonar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.' : 'Inventar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.') : null, true);
+/* funciones: las que se quitaron en Ajustes no salen en ningun sitio */
+const TODAS = ['inventar', 'clonar', 'convertir', 'separar', 'entrenar'], hay = f => est.funciones.includes(f);
+function ponerFunciones(lista) {
+  if (lista.join() === est.funciones.join()) return false;
+  est.funciones = lista;
+  $$('nav button').forEach(b => b.hidden = !hay(b.dataset.modo));
+  if (!hay('convertir')) est.applio = null;
+  modo(hay(est.modo) ? est.modo : lista[0] || est.modo, true);
+  return true;
 }
+const NOMBRES = {inventar: 'Inventar', clonar: 'Clonar', convertir: 'Convertir', separar: 'Separar', entrenar: 'Entrenar'};
+const peso = b => b >= 1e9 ? `${decimal(b / 1e9)} GB` : `${Math.round(b / 1e6)} MB`;
+async function pintarFunciones() {
+  const lista = await api('funciones'), quedan = lista.filter(f => f.instalada).length;
+  $('#funciones').replaceChildren(...lista.map(f => {
+    const b = el('button', {type: 'button', className: 'suave', textContent: f.instalada ? T('Quitar') : T('Añadir')}), n = T(NOMBRES[f.id]);
+    b.setAttribute('aria-label', T(f.instalada ? 'Quitar {n}' : 'Añadir {n}', {n}));
+    if (f.instalada) { b.disabled = quedan === 1; confirmar(b, '¿Quitar?', async () => {
+      b.disabled = true; decirFunciones(T('Quitando {n}…', {n}));
+      try { const r = await api('funciones/' + f.id, {method: 'DELETE'}); decirFunciones(r.liberado ? T('{n} ya no está. Se liberaron {b}.', {n, b: peso(r.liberado)}) : T('{n} ya no está.', {n})); }
+      catch (e) { decirFunciones(e.message); }
+      await mirar(); await pintarFunciones(); }); }
+    else b.onclick = async () => { try { await api('funciones/' + f.id, {method: 'POST'}); decirFunciones(T('Se abrió el instalador. Pulsa Instalar y, cuando termine, {n} aparecerá aquí.', {n})); } catch (e) { decirFunciones(e.message); } };
+    return el('li', {}, el('span', {textContent: n}), el('small', {textContent: !f.instalada ? T('No instalada') : f.libera ? T('Libera {b}', {b: peso(f.libera)}) : T('No libera espacio')}), b);
+  }));
+}
+const decirFunciones = t => { $('#dice-funciones').textContent = t; };
 
 /* separar */
 const TAREAS = {voz: ['Voz y música', 'Dos pistas: la voz sola y el instrumental'], personas: ['Personas', 'Una pista por cada persona que habla'], coros: ['Voz, coros y música', 'Tres pistas: la voz principal, los coros y el instrumental'], pistas: ['Voz e instrumentos', 'Cuatro pistas: voz, batería, bajo y lo demás'],
@@ -184,7 +207,7 @@ function elegirGuardada(v) {
   est.guardada = est.guardada === v.id ? null : v.id;
   if (est.guardada) {
     if (v.idioma) $('#idioma').value = v.idioma;
-    est.applio = v.applio && est.voces.some(a => a.id === v.applio.voz) ? v.applio.voz : null;
+    est.applio = v.applio && hay('convertir') && est.voces.some(a => a.id === v.applio.voz) ? v.applio.voz : null;
     if (est.applio) ponerAjustes(v.applio);
   }
   $('#fragmento').hidden = !est.ref || !!est.guardada;
@@ -299,7 +322,7 @@ function pintarEntreno() {
   else if (e && e.fase === 'listo') { $('#titulo-marcha').textContent = T('La voz «{n}» está lista', {n: e.nombre}); $('#texto-marcha').textContent = T('Ya aparece con tus demás voces en Inventar, Clonar y Convertir.'); }
   const m = t ? t.muestra : e && e.fase === 'listo' && e.id;
   if (m) { $('#oir-muestra').dataset.texto = t ? 'Escuchar cómo va' : 'Escuchar una muestra'; ponerLinea($('#linea-muestra'), 'muestra:' + m, '/api/entreno/muestra?v=' + m, 0, $('#oir-muestra')); }
-  $('#terminar').hidden = !t; $('#usar-voz').hidden = !!t;
+  $('#terminar').hidden = !t; $('#usar-voz').hidden = !!t || !hay('convertir');
 }
 let segEnt = 0;
 function pintarVoces(e, otraVez) {
@@ -420,7 +443,8 @@ function tarjetaPistas(r) {
   r.vistas = r.pistas.map(p => ({...p, id: r.id, rosa: /^(Música|Batería|Bajo|Resto|Guitarra|Piano|Solo)/.test(p.nombre)}));
   return el('article', {className: 'res' + (est.nuevos.includes(r.id) ? ' nuevo' : '')}, el('h3', {textContent: r.titulo}), el('p', {className: 'que', textContent: conTiempo(T('Separado: {n}', {n: T(r.tarea).toLowerCase()}), r)}),
     ...r.vistas.map(v => { const acc = el('div', {className: 'acc'}, ...descargas(v));
-      if (!v.rosa) acc.append(enlace(T('Cambiar la voz'), intentar(() => usarEn('convertir', r.id, v.n))), enlace(T('Clonar'), intentar(() => usarEn('clonar', r.id, v.n))));
+      if (!v.rosa && hay('convertir')) acc.append(enlace(T('Cambiar la voz'), intentar(() => usarEn('convertir', r.id, v.n))));
+      if (!v.rosa && hay('clonar')) acc.append(enlace(T('Clonar'), intentar(() => usarEn('clonar', r.id, v.n))));
       acc.append(enlace(textoCortar(v.edicion && v.edicion.cortes), () => cortarPista(r, v)));
       return el('div', {className: 'pista'}, el('h4', {textContent: T(v.nombre)}), reproductor(v), acc); }),
     el('div', {className: 'acc pista'}, borrador(r)));
@@ -440,7 +464,7 @@ function tarjetaCancion(r) {
     a.append(el('div', {className: 'acc'}, ...descargas(v))); return a; };
   const otra = enlace(T('Probar otra voz'), () => { est.conv = {resultado: r.id, nombre: r.titulo.slice(0, 60), segundos: r.pistas[0].segundos, url: urlRes(r.vistas[0])}; $('#musica').checked = true; pintarConv(); modo('convertir'); });
   return el('article', {className: 'res' + (est.nuevos.includes(r.id) ? ' nuevo' : '')}, el('h3', {textContent: r.titulo}), el('p', {className: 'que', textContent: conTiempo(T('Canción con la voz de {n}', {n: r.applio_nombre}), r)}),
-    ...r.vistas.map(caja), el('div', {className: 'acc pista'}, otra, borrador(r)));
+    ...r.vistas.map(caja), el('div', {className: 'acc pista'}, ...hay('convertir') ? [otra] : [], borrador(r)));
 }
 function tarjeta(r) {
   if (r.tipo === 'cancion') return tarjetaCancion(r);
@@ -450,14 +474,14 @@ function tarjeta(r) {
   if (r.previo) { const b = enlace(est.previo[r.id] ? T('Oír con {n}', {n: r.applio_nombre}) : T('Oír sin cambiar'), () => {
     est.previo[r.id] = !est.previo[r.id]; b.textContent = est.previo[r.id] ? T('Oír con {n}', {n: r.applio_nombre}) : T('Oír sin cambiar'); audio.pause(); est.sonando = null; sonar(claveRes(r), urlRes(r)); }); acc.append(b); }
   acc.append(...descargas(r));
-  if (r.tipo === 'inventar') acc.append(enlace(T('Guardar esta voz'), e => {
+  if (r.tipo === 'inventar' && hay('clonar')) acc.append(enlace(T('Guardar esta voz'), e => {
     if (nodo.querySelector('.guardar')) return;
     const campo = el('input', {placeholder: T('Nombre de la voz'), maxLength: 60}); campo.setAttribute('aria-label', T('Nombre de la voz'));
     const f = el('form', {className: 'guardar', onsubmit: intentar(async ev => { ev.preventDefault(); const v = await api('voces', {json: {resultado: r.id, nombre: campo.value}});
       await cargarVoces(); f.replaceChildren(el('span', {textContent: T('Voz guardada. ')}), el('button', {type: 'button', className: 'suave', textContent: T('Usarla en Clonar'), onclick: () => { est.guardada = null; elegirGuardada(est.guardadas.find(g => g.id === v.id)); modo('clonar'); $('#texto').focus(); }})); })},
       campo, el('button', {className: 'suave', textContent: T('Guardar voz')}));
     nodo.append(f); campo.focus(); }));
-  acc.append(enlace(r.applio_nombre ? T('Probar otra voz') : T('Cambiar la voz'), () => {
+  if (hay('convertir')) acc.append(enlace(r.applio_nombre ? T('Probar otra voz') : T('Cambiar la voz'), () => {
     est.conv = {resultado: r.id, nombre: r.titulo.slice(0, 60), segundos: r.segundos, url: `/api/resultados/${r.id}/audio${r.previo ? '?previo=1' : ''}`}; pintarConv(); modo('convertir'); $('.cuerpo').scrollTop = 0; scrollTo({top: 0}); }));
   acc.append(borrador(r)); return nodo;
 }
@@ -641,8 +665,8 @@ function cambiarIdioma() {
   modo(est.modo, true); pintarTareas(); pintarGuardadas(); mostrarAjustes(); cuenta(); panel(!document.body.classList.contains('sin-panel')); return cargarResultados();
 }
 const SOLTAR = 'Suéltala antes de abrir un juego u otro programa que la use. El siguiente audio tardará un poco más en empezar.';
-const ajustar = intentar(async d => { const antes = AJUSTES.idioma; Object.assign(AJUSTES, await api('ajustes', {json: d})); aplicarAjustes(); if (antes !== AJUSTES.idioma) { await cambiarIdioma(); pintarConfig(); } });
-$('#abrir-config').onclick = () => { pintarConfig(); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
+const ajustar = intentar(async d => { const antes = AJUSTES.idioma; Object.assign(AJUSTES, await api('ajustes', {json: d})); aplicarAjustes(); if (antes !== AJUSTES.idioma) { await cambiarIdioma(); pintarConfig(); decirFunciones(''); await pintarFunciones(); } });
+$('#abrir-config').onclick = () => { pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
 if (APOYO) {
   $('#caja-apoyo').hidden = false; $('#ir-apoyo').href = APOYO; $('#ver-apoyo').textContent = APOYO.replace(/^https:\/\/(www\.)?/, '');
   $('#abrir-apoyo').onclick = () => { $('#ir-apoyo').textContent = T('Donar con {n}', {n: /paypal/.test(APOYO) ? 'PayPal' : /ko-fi/.test(APOYO) ? 'Ko-fi' : 'GitHub'}); $('#apoyo').showModal(); };
@@ -693,8 +717,8 @@ async function mirar() {
   if (versionVista && s.version !== versionVista) { location.reload(); return; }
   versionVista = s.version; $('#caja-solo').hidden = !s.huellas; webVista ||= s.web;
   avisar('otro', s.otro_servidor ? T('El otro servidor de Qwen3-TTS está abierto y ocupa la tarjeta gráfica. Cierra su ventana negra para que Voxforma no se quede sin memoria.') : null, true);
-  avisar('faltan', s.faltan.length === 1 && s.faltan[0] === 'el motor de voz' ? T('Inventar y Clonar no están instalados. Para añadirlos, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.') : s.faltan.length ? T('Falta {n}. Puede que se haya movido o borrado algo de la carpeta Voxforma.', {n: s.faltan.map(x => T(x)).join(', ')}) : null, true);
-  est.sinInstalar = s.sin_instalar; avisarInstalar();
+  avisar('faltan', s.faltan.length ? T('Falta {n}. Puede que se haya movido o borrado algo de la carpeta Voxforma.', {n: s.faltan.map(x => T(x)).join(', ')}) : null, true);
+  if (ponerFunciones(s.funciones)) { await recargar(); await cargarResultados(); if ($('#config').open) await pintarFunciones(); }
   const antes = est.trabajo, idEnt = (est.entreno || {}).id; est.trabajo = s.trabajo; est.entreno = s.entreno;
   if (!vistoEnt) { vistoEnt = true; if (s.entreno && s.entreno.fase === 'preparado') { est.ent = s.entreno.lista; $('#limpiar-ent').checked = s.entreno.limpiar; $('#solo-ent').checked = s.entreno.solo; } } // la ventana se volvio a abrir
   if (!antes !== !s.trabajo) pintarCinta();
@@ -738,12 +762,13 @@ $('#carpeta').onclick = intentar(() => api('abrir-carpeta', {method: 'POST'}));
   $('#ajustes').addEventListener('input', () => { mostrarAjustes(); memoria.poner({ajustes: ajustes()}); });
   $$('[name=personas]').forEach(r => r.checked = r.value === (m.personas || ''));
   if (TAREAS[m.tarea]) est.tarea = m.tarea; pintarTareas(); if (m.coros === false) $('#coros').checked = false;
-  modo(['inventar', 'clonar', 'convertir', 'separar', 'entrenar'].includes(m.modo) ? m.modo : 'inventar');
+  est.funciones = FUNCIONES; $$('nav button').forEach(b => b.hidden = !hay(b.dataset.modo));
+  modo(hay(m.modo) ? m.modo : FUNCIONES[0] || 'inventar');
   panel(m.panel !== false);
   addEventListener('resize', redibujar);
   intentar(async () => {
     est.modelos = await api('separadores'); pintarTareas();
-    est.voces = await api('applio'); if (est.voces.some(v => v.id === m.applio)) est.applio = m.applio;
+    est.voces = await api('applio'); if (hay('convertir') && est.voces.some(v => v.id === m.applio)) est.applio = m.applio;
     pintarApplio(); receta(); pintarCinta(); await cargarVoces(); vistos = (await api('estado')).resultados.join(); await cargarResultados(); await mirar();
     setInterval(mirar, 1000);
   })();

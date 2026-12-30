@@ -47,10 +47,16 @@ const EN = {
   'Formantes': 'Formants', 'De hombre a mujer': 'Male to female', 'De mujer a hombre': 'Female to male', 'Fuerza de los formantes': 'Formant strength', 'Ajustando los formantes': 'Adjusting the formants',
   'Hace que la voz suene más femenina o más masculina sin cambiar las notas, así que sigue afinada con la música.': 'Makes the voice sound more feminine or more masculine without changing the notes, so it stays in tune with the music.',
   'Si la subes mucho, se parecerá menos a la voz elegida.': 'If you raise it a lot, it will sound less like the chosen voice.',
-  'Inventar y Clonar no están instalados. Para añadirlos, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Create and Clone are not installed. To add them, close Voxforma and open “Instalar - Install.bat” in its folder.',
-  'Clonar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Clone is not installed. To add it, close Voxforma and open “Instalar - Install.bat” in its folder.',
-  'Inventar no está instalado. Para añadirlo, cierra Voxforma y abre «Instalar - Install.bat» en su carpeta.': 'Create is not installed. To add it, close Voxforma and open “Instalar - Install.bat” in its folder.',
-  'Para inventar con textos de más de 600 caracteres hace falta tener también Clonar. Acorta el texto, o añade Clonar con «Instalar - Install.bat».': 'Creating with texts of more than 600 characters also needs Clone. Shorten the text, or add Clone with “Instalar - Install.bat”.',
+  'Para inventar con textos de más de 600 caracteres hace falta tener también Clonar. Acorta el texto, o añade Clonar en Ajustes.': 'Creating with texts of more than 600 characters also needs Clone. Shorten the text, or add Clone in Settings.',
+  'Funciones instaladas': 'Installed features', 'No instalada': 'Not installed', 'Libera {b}': 'Frees {b}', 'No libera espacio': 'Frees no space', 'Añadir': 'Add', 'Añadir {n}': 'Add {n}',
+  'Quita las que no uses para liberar espacio. Tus voces y audios no se borran, y puedes volver a añadirlas cuando quieras. Algunas comparten archivos, así que cuentan solo cuando quitas la última que los usa.': 'Remove the ones you do not use to free up space. Your voices and audio are not deleted, and you can add features back at any time. Some share files, so those only count when you remove the last feature that uses them.',
+  'Quitando {n}…': 'Removing {n}…', '{n} ya no está.': '{n} has been removed.', '{n} ya no está. Se liberaron {b}.': '{n} has been removed. {b} freed.',
+  'Se abrió el instalador. Pulsa Instalar y, cuando termine, {n} aparecerá aquí.': 'The installer has opened. Press Install and {n} will appear here when it finishes.',
+  'Esa función no está instalada.': 'That feature is not installed.', 'Esa función ya está instalada.': 'That feature is already installed.', 'No encuentro «Instalar - Install.bat» en la carpeta de Voxforma.': 'I cannot find “Instalar - Install.bat” in the Voxforma folder.',
+  'Es la única función que queda. Para quitar Voxforma entero, ciérralo y borra su carpeta.': 'It is the only feature left. To remove Voxforma completely, close it and delete its folder.',
+  'La función ya no está, pero Windows no dejó borrar todos sus archivos. Se borrarán la próxima vez que abras Voxforma.': 'The feature has been removed, but Windows did not allow all its files to be deleted. They will be deleted the next time you open Voxforma.',
+  'Descargando un archivo que necesita esta voz (solo la primera vez)': 'Downloading a file this voice needs (first time only)',
+  'Esta voz necesita un archivo de 378 MB que no se pudo descargar. Conéctate a internet y vuelve a intentarlo.': 'This voice needs a 378 MB file that could not be downloaded. Connect to the internet and try again.',
   'Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.': 'Another audio was prepared for training in the meantime. Prepare yours again.', 'Voxforma se reinició y ese trabajo ya no está.': 'Voxforma restarted and that job is gone.',
   'Otro programa está usando ese audio. Ciérralo y vuelve a borrarlo.': 'Another program is using that audio. Close it and delete it again.',
   // separar
@@ -138,6 +144,7 @@ const EN = {
 };
 /* textos del servidor que llevan datos dentro; $1 tambien se traduce si esta en la lista de arriba */
 const EN_PATRONES = [
+  [/^La función (.+) no está instalada\. Puedes añadirla en Ajustes\.$/, 'The $1 feature is not installed. You can add it in Settings.'],
   [/^Falta (el .+) en la carpeta de Voxforma\.$/, 'The Voxforma folder is missing $1.'],
   [/^(el .+) se cerró de golpe\. El detalle está en la carpeta registro, archivo (.+)\.$/, '$1 closed unexpectedly. Details are in the registro folder, file $2.'],
   [/^Solo quedaron (\d+) segundos de voz clara\. Hacen falta al menos 30, y mejor varios minutos\.$/, 'Only $1 seconds of clear speech were left. At least 30 are needed, and several minutes is better.'],
