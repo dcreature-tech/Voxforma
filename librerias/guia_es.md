@@ -16,6 +16,8 @@ voxforma cortar ultimo --pista 1 --trozos 1:05-1:12 2:30-2:33,5      (sin --troz
 voxforma entrenar a.wav b.wav -n "Mi voz" -c normal
 voxforma cortar --voz-del-audio 1 --trozos 0:10-0:12      (quita trozos de una voz del audio preparado, antes de entrenar)
 voxforma copiar ultimo -o C:\Musica --mp3
+voxforma escribir AUDIO --desde 3 --hasta 15      (escribe lo que se dice; en «clonar», --dice auto hace lo mismo con la muestra)
+voxforma mezcla ultimo 4 --pista 1      (volumen de una pista separada)
 voxforma mezcla ultimo -3      (volumen de la voz en una canción convertida, de -12 a 12)
 voxforma anadir-voz voz.zip      (una voz RVC descargada)
 voxforma guardar-voz ultimo "Ana"

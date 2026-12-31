@@ -94,7 +94,7 @@ const pintarCinta = () => requestAnimationFrame(t => { paso1 = t; cinta(t); });
 function receta() {
   const v = est.voces.find(v => v.id === est.applio), g = est.guardadas.find(g => g.id === est.guardada), t = est.trabajo;
   if (t) {
-    const ver = t.paso ? T('Paso {a} de {b}. ', {a: t.paso[0], b: t.paso[1]}) : t.version ? T('Versión {a} de {b}. ', {a: t.version[0], b: t.version[1]}) : '', ent = t.muestra, parte = ent ? ` (${Math.floor(t.hecho / t.total * 100)} %)` : t.total > 1 ? T(' ({a} de {b} partes)', {a: t.hecho, b: t.total}) : '', au = t.audio ? T('Audio {a} de {b}. ', {a: t.audio[0], b: t.audio[1]}) : '';
+    const ver = t.paso ? T('Paso {a} de {b}. ', {a: t.paso[0], b: t.paso[1]}) : t.version ? T('Versión {a} de {b}. ', {a: t.version[0], b: t.version[1]}) : '', ent = t.muestra, parte = ent ? ` (${Math.floor(t.hecho / t.total * 100)} %)` : t.total > 1 ? T(t.etapa.startsWith('Descargando') ? ' ({a} de {b} MB)' : ' ({a} de {b} partes)', {a: t.hecho, b: t.total}) : '', au = t.audio ? T('Audio {a} de {b}. ', {a: t.audio[0], b: t.audio[1]}) : '';
     $('#de').textContent = au + ver + T(t.etapa) + parte; $('#a').textContent = t.quedan != null ? (t.quedan < 60 ? T('Queda menos de un minuto') : t.quedan < 5400 ? T('Quedan unos {n} minutos', {n: Math.round(t.quedan / 60)}) : T('Quedan unas {n} horas', {n: decimal(t.quedan / 3600)})) : reloj(t.segundos);
   } else {
     $('#de').textContent = est.modo === 'inventar' ? T('Voz inventada') : est.modo === 'clonar' ? (g ? g.nombre : est.ref ? T('Voz de {n}', {n: est.ref.nombre}) : T('Voz clonada')) : est.conv ? est.conv.nombre : T('Tu audio');
@@ -119,6 +119,7 @@ function modo(m, quedarse) {
 const AYUDAS = {
   'label:has(> #idioma)': 'El idioma en que está escrito el texto. Si no coincide, la voz lo lee con mal acento.',
   'label:has(> #ini)': 'Dónde empieza el trozo que se copia. También puedes arrastrar los bordes en la onda.',
+  '#escuchar': 'Voxforma escucha el fragmento y escribe lo que dice, en su idioma. Revísalo: si algo no se entendía bien, corrígelo a mano.',
   'label:has(> #fin)': 'Dónde termina el trozo que se copia. También puedes arrastrar los bordes en la onda.',
   '#caja-modelo': 'Cada modelo separa de forma un poco distinta. Si con uno queda música en la voz, prueba con el otro.',
   'label:has([name=calidad][value=rapida])': 'Da menos vueltas a tus audios. Sirve para saber pronto si el audio vale la pena.',
@@ -336,8 +337,19 @@ function fuente(caja, clave, alCambiar, varios) {
 }
 function nuevaRef() {
   est.guardada = null; $('#ini').value = 0; $('#fin').value = Math.min(est.ref.segundos, 12).toFixed(1);
-  $('#ref-texto').value = ''; $('#fragmento').hidden = false; pintarGuardadas(); receta(); pintarCorte();
+  $('#ref-texto').value = ''; $('#ref-texto').style.height = ''; $('#fragmento').hidden = false; pintarGuardadas(); receta(); pintarCorte();
 }
+/* escribir lo que dice el fragmento */
+$('#escuchar').onclick = intentar(async () => {
+  const ref = est.ref, b = $('#escuchar'); b.disabled = true; $('#ref-texto').disabled = true;
+  try {
+    const {trabajo: n} = await api('escuchar', {json: {audio: ref.id, inicio: +$('#ini').value, fin: +$('#fin').value}}); await mirar();
+    let h; do { await new Promise(si => setTimeout(si, 400)); h = await api('trabajo/' + n); } while (!h.listo);
+    if (h.texto && est.ref === ref) { $('#ref-texto').value = h.texto; crecer(); $('#ref-texto').disabled = false; $('#ref-texto').focus(); }
+  } finally { b.disabled = $('#ref-texto').disabled = false; }
+});
+const crecer = () => { const c = $('#ref-texto'); c.style.height = 'auto'; c.style.height = Math.min(c.scrollHeight + 4, 260) + 'px'; };
+$('#ref-texto').addEventListener('input', crecer);
 const pintarRef = fuente($('#fuente-ref'), 'ref', nuevaRef);
 const pintarSep = fuente($('#fuente-sep'), 'sep', () => receta());
 const pintarConv = fuente($('#fuente-conv'), 'conv', () => receta());
@@ -518,20 +530,24 @@ function tarjetaPistas(r) {
       if (!v.rosa && hay('convertir')) acc.append(pista(enlace(T('Cambiar la voz'), intentar(() => usarEn('convertir', r.id, v.n))), 'Lleva esta pista a Convertir para ponerle otra voz.'));
       if (!v.rosa && hay('clonar')) acc.append(pista(enlace(T('Clonar'), intentar(() => usarEn('clonar', r.id, v.n))), 'Lleva esta pista a Clonar para que esa voz diga lo que escribas.'));
       acc.append(enlace(textoCortar(v.edicion && v.edicion.cortes), () => cortarPista(r, v)));
-      return el('div', {className: 'pista'}, el('h4', {textContent: T(v.nombre)}), reproductor(v), acc); }),
+      return el('div', {className: 'pista'}, el('h4', {textContent: T(v.nombre)}), reproductor(v), selectorVolumen(v, 'Volumen', v.volumen || 0, 'Sube o baja solo esta pista. El original se conserva, así que en 0 vuelve a quedar como estaba.', async db => { Object.assign(v, await api('volumen-pista', {json: {resultado: r.id, pista: v.n, volumen: db}})); }), acc); }),
     el('div', {className: 'acc pista'}, borrador(r)));
+}
+/* de -12 a +12 dB; el audio se vuelve a escribir desde el original, asi que se puede mover sin perder calidad */
+function selectorVolumen(v, nombre, valor, ayuda, guardar) {
+  const s = el('input', {type: 'range', min: -12, max: 12, step: 1, value: valor}), o = el('output'), ver = () => o.textContent = `${s.value > 0 ? '+' : ''}${s.value} dB`;
+  s.setAttribute('aria-label', T(nombre)); s.oninput = ver; ver();
+  s.onchange = intentar(async () => {
+    if (est.sonando === claveRes(v)) { audio.pause(); audio.removeAttribute('src'); audio.load(); est.sonando = null; }
+    s.disabled = true; try { await guardar(+s.value); valor = +s.value; ondas(); } catch (e) { s.value = valor; ver(); throw e; } finally { s.disabled = false; } });
+  return pista(el('label', {className: 'volumen'}, T(nombre), s, o), ayuda);
 }
 function tarjetaCancion(r) {
   const color = [mezcla, () => ROSA, () => COLOR.musica];
   r.vistas = r.pistas.map(p => ({...p, id: r.id, color: color[p.n]}));
   const caja = v => { const a = el('div', {className: 'pista'}, el('h4', {textContent: T(v.nombre)}), reproductor(v));
     if (v.n === 0 && r.pistas.length === 3) {
-      const s = el('input', {type: 'range', min: -12, max: 12, step: 1, value: r.volumen_voz}), o = el('output'), ver = () => o.textContent = `${s.value > 0 ? '+' : ''}${s.value} dB`;
-      s.setAttribute('aria-label', T('Volumen de la voz')); s.oninput = ver; ver();
-      s.onchange = intentar(async () => {
-        if (est.sonando === claveRes(v)) { audio.pause(); audio.removeAttribute('src'); audio.load(); est.sonando = null; }
-        s.disabled = true; try { Object.assign(v, await api('remezclar', {json: {resultado: r.id, volumen: +s.value}})); v.v = Date.now(); r.volumen_voz = +s.value; ondas(); } finally { s.disabled = false; } });
-      a.append(pista(el('label', {className: 'volumen'}, T('Volumen de la voz'), s, o), 'Sube o baja solo la voz. La música se queda igual.'));
+      a.append(selectorVolumen(v, 'Volumen de la voz', r.volumen_voz, 'Sube o baja solo la voz. La música se queda igual.', async db => { Object.assign(v, await api('remezclar', {json: {resultado: r.id, volumen: db}})); v.v = Date.now(); r.volumen_voz = db; }));
     }
     a.append(el('div', {className: 'acc'}, ...descargas(v))); return a; };
   const otra = enlace(T('Probar otra voz'), () => { est.conv = {resultado: r.id, nombre: r.titulo.slice(0, 60), segundos: r.pistas[0].segundos, url: urlRes(r.vistas[0])}; $('#musica').checked = true; pintarConv(); modo('convertir'); });
@@ -794,7 +810,7 @@ async function mirar() {
   versionVista = s.version; $('#caja-solo').hidden = !s.huellas; webVista ||= s.web;
   avisar('otro', s.otro_servidor ? T('El otro servidor de Qwen3-TTS está abierto y ocupa la tarjeta gráfica. Cierra su ventana negra para que Voxforma no se quede sin memoria.') : null, true);
   avisar('faltan', s.faltan.length ? T('Falta {n}. Puede que se haya movido o borrado algo de la carpeta Voxforma.', {n: s.faltan.map(x => T(x)).join(', ')}) : null, true);
-  pintarDescarga(s.descarga, s.funciones);
+  pintarDescarga(s.descarga, s.funciones); $('#peso-oido').hidden = s.oido;
   if (ponerFunciones(s.funciones)) { await recargar(); await cargarResultados(); if ($('#config').open) await pintarFunciones(); }
   const antes = est.trabajo, idEnt = (est.entreno || {}).id; est.trabajo = s.trabajo; est.entreno = s.entreno;
   if (!vistoEnt) { vistoEnt = true; if (s.entreno && s.entreno.fase === 'preparado') { est.ent = s.entreno.lista; $('#limpiar-ent').checked = s.entreno.limpiar; $('#solo-ent').checked = s.entreno.solo; } } // la ventana se volvio a abrir

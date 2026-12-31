@@ -18,9 +18,9 @@ Al terminar queda un acceso directo en el escritorio. Para poner una versión nu
 | Pestaña | Para qué sirve |
 |---|---|
 | **Inventar** | Crea una voz a partir de una descripción («mujer joven, voz grave») y le hace decir un texto. La voz se puede guardar para usarla en Clonar. |
-| **Clonar** | Copia la voz de un audio de 5 a 15 segundos y le hace decir un texto. No hace falta entrenar. |
+| **Clonar** | Copia la voz de un audio de 5 a 15 segundos y le hace decir un texto. No hace falta entrenar. Puede escribir solo lo que dice la muestra (la primera vez descarga 1,6 GB). |
 | **Convertir** | Cambia la voz de una grabación por una de las voces RVC. Si es una canción, aparta la voz, la cambia y la vuelve a mezclar con la música; los coros se pueden dejar como en la original. Los formantes hacen la voz más femenina o más masculina sin cambiar las notas. |
-| **Separar** | Divide un audio en voz y música; en voz principal, coros y música; o en voz, batería, bajo y resto. También saca una pista por cada persona que habla (seguida, o con silencios para que cuadre con el original), y quita eco o ruido. En cada pista se pueden cortar trozos y recuperarlos después. |
+| **Separar** | Divide un audio en voz y música; en voz principal, coros y música; o en voz, batería, bajo y resto. También saca una pista por cada persona que habla (seguida, o con silencios para que cuadre con el original), y quita eco o ruido. En cada pista se pueden cortar trozos y recuperarlos después. Cada pista tiene su propio volumen. |
 | **Entrenar** | Crea una voz RVC nueva con audios de una persona. Antes los limpia solo: quita música, eco y ruido si los hay, recorta silencios y aparta a otras personas que hablen. Se puede escuchar cada voz encontrada, elegir y cortar a mano lo que sobre. |
 
 En Inventar y Clonar, el resultado se puede pasar además por una voz RVC. Todos los audios aparecen en «Tus audios», con descarga en WAV o MP3, una línea de tiempo para saltar a cualquier punto y lo que tardó cada uno en hacerse.

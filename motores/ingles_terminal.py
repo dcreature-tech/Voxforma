@@ -1,5 +1,5 @@
 """Traduccion al ingles de la terminal. Los mensajes que tambien salen en la ventana se toman de web/ingles.js."""
-ORDENES = {"inventar": "create", "clonar": "clone", "convertir": "convert", "separar": "separate", "cortar": "cut", "entrenar": "train", "terminar": "finish", "cancelar": "cancel",
+ORDENES = {"escribir": "transcribe", "inventar": "create", "clonar": "clone", "convertir": "convert", "separar": "separate", "cortar": "cut", "entrenar": "train", "terminar": "finish", "cancelar": "cancel",
            "estado": "status", "voces": "voices", "anadir-voz": "add-voice", "guardar-voz": "save-voice", "borrar-voz": "delete-voice", "modelos": "models",
            "audios": "audios", "copiar": "copy", "mezcla": "mix", "borrar": "delete", "ajustes": "settings", "soltar-gpu": "free-gpu", "recargar": "reload",
            "abrir": "open", "cerrar": "close", "lote": "batch", "funciones": "features", "quitar-funcion": "remove-feature", "anadir-funcion": "add-feature"}
@@ -37,7 +37,8 @@ TEXTOS = {
     "cuántas voces distintas probar": "how many different voices to try", "guardar la voz (la primera versión) para clonarla luego": "save the voice (the first version) to clone it later",
     "decir un texto con la voz de un audio": "say a text with the voice in a recording", "audio con la voz que se copia": "recording with the voice to copy", "usar una voz guardada": "use a saved voice",
     "dónde empieza el fragmento de muestra": "where the sample starts", "dónde termina; si no se dice, 12 segundos después": "where it ends; if not given, 12 seconds later",
-    "lo que se oye en el fragmento; mejora mucho el parecido": "what is said in the sample; makes the copy much closer", "cambiar la voz de una grabación o canción": "change the voice in a recording or song",
+    "lo que se oye en el fragmento; mejora mucho el parecido. Con «auto» lo escribe Voxforma": "what is said in the sample; makes the copy much closer. With “auto”, Voxforma writes it",
+    "escribir lo que se dice en un audio (hasta 30 segundos)": "write down what is said in an audio (up to 30 seconds)", "dónde empieza el fragmento": "where the part starts", "dónde termina; si no se dice, 30 segundos después": "where it ends; if not given, 30 seconds later", "cambiar la voz de una grabación o canción": "change the voice in a recording or song",
     "con --musica, cambiar también los coros; si no, se quedan como en la original": "with --music, also change the backing vocals; otherwise they stay as in the original",
     "es una canción: separa la voz, la cambia y la vuelve a mezclar": "it is a song: takes the vocals out, changes them and mixes them back", "separar voz y música, instrumentos, eco o ruido": "separate vocals and music, instruments, echo or noise",
     "voz y música; voz principal, coros y música; una pista por persona; cuatro pistas; quitar eco o quitar ruido": "vocals and music; lead, backing and music; one track per person; four stems; remove echo or remove noise",
@@ -48,7 +49,7 @@ TEXTOS = {
     "limpiar y recortar el audio, sin entrenar todavía": "clean and trim the audio, without training yet", "acabar ya el entrenamiento y guardar la voz": "end the training now and save the voice", "cancelar lo que esté haciendo": "cancel whatever it is doing",
     "qué está haciendo Voxforma": "what Voxforma is doing", "voces disponibles": "available voices", "añadir una voz RVC descargada": "add a downloaded RVC voice", "el .zip, o el .pth con su .index": "the .zip, or the .pth with its .index",
     "guardar la voz de un audio inventado o clonado": "save the voice of a created or cloned audio", "borrar una voz guardada": "delete a saved voice", "modelos para separar": "separation models", "últimos audios hechos": "latest audio made",
-    "copiar audios ya hechos a otra carpeta o pasarlos a MP3": "copy finished audio to another folder or turn it into MP3", "cambiar el volumen de la voz en una canción convertida": "change the vocal volume in a converted song", "de -12 a 12": "-12 to 12",
+    "copiar audios ya hechos a otra carpeta o pasarlos a MP3": "copy finished audio to another folder or turn it into MP3", "cambiar el volumen de la voz en una canción convertida, o el de una pista separada": "change the vocal volume in a converted song", "de -12 a 12": "-12 to 12",
     "quitar trozos de una pista separada, o de una voz del audio para entrenar": "remove parts from a separated track, or from a voice in the training audio", "DE-A": "FROM-TO",
     "cortar esa voz del audio preparado para entrenar, en vez de una pista": "cut that voice of the audio prepared for training, instead of a track", "dejar silencio en lugar de juntar lo que queda": "leave silence instead of joining what is left",
     "lo que se quita, por ejemplo 1:05-1:12 o 65,5-72; sin esto, se recupera el audio entero": "what to remove, for example 1:05-1:12 or 65.5-72; without it, the whole audio is restored",

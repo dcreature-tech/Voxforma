@@ -88,6 +88,11 @@ const EN = {
   'Guarda esta voz inventada para usarla en Clonar con otros textos.': 'Saves this created voice to use it in Clone with other texts.',
   'Va por la época {a} de unas {b}.': 'It is on epoch {a} of about {b}.', 'Dio {p} pasos, que equivalen a {n} épocas.': 'It ran {p} steps, which is {n} epochs.', 'Se guardó la {n}, que fue la mejor.': 'Epoch {n} was saved, as it was the best one.', 'Serán unas {n} épocas. ': 'That is about {n} epochs. ',
   'Una época es una vuelta completa a todo tu audio. Al terminar, el número se añade al nombre de la voz, por ejemplo Ana_200e.': 'An epoch is one full pass over all your audio. When it finishes, the number is added to the name of the voice, for example Ana_200e.',
+  'Escribirlo por mí': 'Write it for me', 'La primera vez descarga 1,6 GB.': 'Downloads 1.6 GB the first time.', 'Con el texto tal como se oye, la copia se parecerá mucho más. Puedes dejarlo vacío.': 'With the text exactly as spoken, the copy will be much closer. You can leave it empty.',
+  'Voxforma escucha el fragmento y escribe lo que dice, en su idioma. Revísalo: si algo no se entendía bien, corrígelo a mano.': 'Voxforma listens to the selected part and writes what it says, in its own language. Check it: if something was hard to hear, correct it by hand.',
+  'Escuchando lo que dice': 'Listening to what it says', 'Preparando el audio': 'Preparing the audio', 'Descargando el modelo que escucha (solo la primera vez)': 'Downloading the listening model (first time only)', 'Ese fragmento es demasiado corto.': 'That part is too short.',
+  'No se entiende lo que dice ese trozo. Prueba con una parte más clara, o escríbelo tú.': 'What is said in that part cannot be understood. Try a clearer part, or write it yourself.',
+  'Volumen': 'Volume', 'Sube o baja solo esta pista. El original se conserva, así que en 0 vuelve a quedar como estaba.': 'Turns only this track up or down. The original is kept, so at 0 it goes back to how it was.',
   'Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.': 'Another audio was prepared for training in the meantime. Prepare yours again.', 'Voxforma se reinició y ese trabajo ya no está.': 'Voxforma restarted and that job is gone.',
   'Otro programa está usando ese audio. Ciérralo y vuelve a borrarlo.': 'Another program is using that audio. Close it and delete it again.',
   // separar
@@ -131,7 +136,7 @@ const EN = {
   // barra de abajo
   'Voz inventada': 'Created voice', 'Voz clonada': 'Cloned voice', 'Tu audio': 'Your audio', 'Tus audios': 'Your audio', 'Añade audios de la voz': 'Add recordings of the voice', 'Voz nueva': 'New voice', 'Elige una voz': 'Choose a voice',
   'Voz de {n}': 'Voice from {n}', '{n} con música': '{n} with music', 'Generar audio': 'Generate audio', 'Convertir audio': 'Convert audio', 'Separar audio': 'Separate audio', 'Preparar audio': 'Prepare audio', 'Entrenar voz': 'Train voice', 'Cancelar': 'Cancel',
-  'Paso {a} de {b}. ': 'Step {a} of {b}. ', 'Versión {a} de {b}. ': 'Version {a} of {b}. ', 'Audio {a} de {b}. ': 'File {a} of {b}. ', ' ({a} de {b} partes)': ' ({a} of {b} parts)',
+  'Paso {a} de {b}. ': 'Step {a} of {b}. ', 'Versión {a} de {b}. ': 'Version {a} of {b}. ', 'Audio {a} de {b}. ': 'File {a} of {b}. ', ' ({a} de {b} partes)': ' ({a} of {b} parts)', ' ({a} de {b} MB)': ' ({a} of {b} MB)',
   'Queda menos de un minuto': 'Less than a minute left', 'Quedan unos {n} minutos': 'About {n} minutes left', 'Quedan unas {n} horas': 'About {n} hours left',
   'Empezando': 'Starting', 'Preparando el motor de voz': 'Preparing the voice engine', 'Cargando el modelo de voz': 'Loading the voice model', 'Generando la voz': 'Generating the voice', 'Preparando el cambio de voz': 'Preparing the voice change', 'Cambiando la voz': 'Changing the voice',
   'Preparando el separador': 'Preparing the separator', 'Cargando el separador': 'Loading the separator', 'Separando': 'Separating', 'Guardando las pistas': 'Saving the tracks', 'Mezclando con la música': 'Mixing with the music', 'Escuchando el audio': 'Listening to the audio',

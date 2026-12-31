@@ -11,9 +11,9 @@ Create, copy, change, separate and train voices on your own Windows PC. One wind
 | Tab | What it is for |
 |---|---|
 | **Create** | Creates a voice from a description (“young woman, deep voice”) and makes it say a text. The voice can be saved to use it in Clone. |
-| **Clone** | Copies the voice in a 5 to 15 second recording and makes it say a text. No training needed. |
+| **Clone** | Copies the voice in a 5 to 15 second recording and makes it say a text. No training needed. It can write down what the sample says by itself (downloads 1.6 GB the first time). |
 | **Convert** | Changes the voice in a recording to one of the RVC voices. If it is a song, it takes the vocals out, changes them and mixes them back with the music; the backing vocals can stay as in the original. Formants make the voice more feminine or masculine without changing the notes. |
-| **Separate** | Splits audio into vocals and music; into lead vocals, backing vocals and music; or into vocals, drums, bass and other. It also gives one track per person who speaks (continuous, or with silences so it lines up with the original), and removes echo or noise. Parts of any track can be cut out and brought back later. |
+| **Separate** | Splits audio into vocals and music; into lead vocals, backing vocals and music; or into vocals, drums, bass and other. It also gives one track per person who speaks (continuous, or with silences so it lines up with the original), and removes echo or noise. Parts of any track can be cut out and brought back later. Each track has its own volume. |
 | **Train** | Builds a new RVC voice from someone's recordings. It cleans them first by itself: removes music, echo and noise if there are any, trims silences and sets aside other people speaking. You can play each voice it found, choose, and cut out by hand whatever does not belong. |
 
 In Create and Clone, the result can also be passed through an RVC voice. All audio appears in “Your audio”, with WAV or MP3 download, a timeline to jump anywhere, and how long each one took to make.

@@ -327,6 +327,19 @@ def o_inventar(a):
     return entregar(fichas(ids), a)
 
 
+def escribir(s, desde, hasta):
+    fin = min(s["segundos"], hasta if hasta is not None else desde + 30)
+    r = trabajar("escuchar", {"audio": s["id"], "inicio": desde, "fin": fin})
+    if r["cancelado"]:
+        raise Fallo(t("Cancelado."))
+    return r["texto"]
+
+
+def o_escribir(a):
+    x = escribir(suelto(a.audio, a.pista), a.desde, a.hasta)
+    return {"texto": x}, [x]
+
+
 def o_clonar(a):
     if bool(a.referencia) == bool(a.guardada):
         raise Fallo(t("Di qué voz copiar: -r AUDIO, o -g NOMBRE para una voz guardada."))
@@ -335,7 +348,8 @@ def o_clonar(a):
         ref = {"voz": buscar(api("voces"), a.guardada, "la voz guardada")["id"]}
     else:
         s = suelto(a.referencia, a.pista)
-        ref = {"audio": s["id"], "nombre": s["nombre"], "inicio": a.desde, "fin": min(s["segundos"], a.hasta if a.hasta is not None else a.desde + 12), "texto": a.dice}
+        fin = min(s["segundos"], a.hasta if a.hasta is not None else a.desde + 12)
+        ref = {"audio": s["id"], "nombre": s["nombre"], "inicio": a.desde, "fin": fin, "texto": escribir(s, a.desde, fin) if a.dice == "auto" else a.dice}
     return entregar(fichas(trabajar("generar", {"tipo": "clonar", "texto": texto, "idioma": IDIOMAS[a.idioma], "applio": applio, "referencia": ref})["resultados"]), a)
 
 
@@ -454,6 +468,11 @@ def o_copiar(a):
 
 def o_mezcla(a):
     r = uno(a.audio)
+    if r["tipo"] == "separar":
+        n = (a.pista or 1) - 1
+        api("volumen-pista", {"resultado": r["id"], "pista": n, "volumen": a.db})
+        datos, lineas = entregar(fichas([r["id"]]), a)
+        return {"audios": datos["audios"][n:n + 1]}, lineas[n:n + 1]
     api("remezclar", {"resultado": r["id"], "volumen": a.db})
     datos, lineas = entregar(fichas([r["id"]]), a)
     return {"audios": datos["audios"][:1]}, lineas[:1]
@@ -727,7 +746,10 @@ def lector():
     s.add_argument("-g", "--guardada", metavar="NOMBRE", help="usar una voz guardada")
     s.add_argument("--desde", type=float, default=0, metavar="SEG", help="dónde empieza el fragmento de muestra")
     s.add_argument("--hasta", type=float, metavar="SEG", help="dónde termina; si no se dice, 12 segundos después")
-    s.add_argument("--dice", default="", metavar="TEXTO", help="lo que se oye en el fragmento; mejora mucho el parecido")
+    s.add_argument("--dice", default="", metavar="TEXTO", help="lo que se oye en el fragmento; mejora mucho el parecido. Con «auto» lo escribe Voxforma")
+    s = orden("escribir", o_escribir, "escribir lo que se dice en un audio (hasta 30 segundos)", audio, pista)
+    s.add_argument("--desde", type=float, default=0, metavar="SEG", help="dónde empieza el fragmento")
+    s.add_argument("--hasta", type=float, metavar="SEG", help="dónde termina; si no se dice, 30 segundos después")
     s = orden("convertir", o_convertir, "cambiar la voz de una grabación o canción", audios, voz, pista, salida)
     s.add_argument("--cambiar-coros", action="store_true", help="con --musica, cambiar también los coros; si no, se quedan como en la original")
     s.add_argument("-m", "--musica", action="store_true", help="es una canción: separa la voz, la cambia y la vuelve a mezclar")
@@ -758,7 +780,7 @@ def lector():
     orden("modelos", o_modelos, "modelos para separar")
     orden("audios", o_audios, "últimos audios hechos").add_argument("cuantos", nargs="?", type=int, default=15)
     orden("copiar", o_copiar, "copiar audios ya hechos a otra carpeta o pasarlos a MP3", audios, salida)
-    orden("mezcla", o_mezcla, "cambiar el volumen de la voz en una canción convertida", audio, salida).add_argument("db", type=float, help="de -12 a 12")
+    orden("mezcla", o_mezcla, "cambiar el volumen de la voz en una canción convertida, o el de una pista separada", audio, pista, salida).add_argument("db", type=float, help="de -12 a 12")
     orden("borrar", o_borrar, "borrar un audio", audio, si)
     orden("ajustes", o_ajustes, "ver o cambiar los ajustes").add_argument("cambios", nargs="*", metavar="AJUSTE=VALOR",
           help="idioma=es|en, tema=oscuro|claro|sistema|oceano|ciruela|original|dinamico|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no")

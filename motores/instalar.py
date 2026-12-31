@@ -423,9 +423,9 @@ class Instalacion:
         except (OSError, ValueError):
             pass
 
-    def solo_modelos(self, funcion):
-        """Descarga los modelos que le faltan a esa funcion, con Voxforma abierto. Lo usa «Anadir» en Ajustes."""
-        self.piezas = [p for p in self.piezas if funcion in p.get("para", ()) and not (self.ruta(p).is_file() and self.ruta(p).stat().st_size == p["bytes"])]
+    def solo_modelos(self, funcion=None, uno=None):
+        """Descarga los modelos que le faltan a esa funcion, o solo uno, con Voxforma abierto. Lo usa «Anadir» en Ajustes."""
+        self.piezas = [p for p in (PIEZAS if uno else self.piezas) if (p["destino"] == uno if uno else funcion in p.get("para", ())) and not (self.ruta(p).is_file() and self.ruta(p).stat().st_size == p["bytes"])]
         self.repetidas = {p["destino"] for p in self.piezas for x in PIEZAS if x["sha256"] == p["sha256"] and x is not p and self.ruta(x).is_file()}      # ya estan en otra carpeta
         self.total, self.ssl = sum(self.peso(p) for p in self.piezas), confianza()
         self.abrir_registro()

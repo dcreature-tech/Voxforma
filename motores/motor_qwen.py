@@ -122,5 +122,19 @@ def clonar(texto, idioma, ref_audio, ref_texto, salida):
     unir(ondas, trozos, sr, salida)
 
 
+def escuchar(audio, red):
+    """Lo que se dice en un audio corto. El modelo que escucha se suelta al acabar; el de voz, si estaba, se queda."""
+    import oido
+    responder(tipo="etapa", texto="Escuchando lo que dice")
+    r = oido.cargar(red)
+    try:
+        return {"texto": oido.escuchar(r, audio)}
+    finally:
+        del r
+        gc.collect()
+        import torch
+        torch.cuda.empty_cache() if torch.cuda.is_available() else None
+
+
 if __name__ == "__main__":
-    atender({"inventar": inventar, "clonar": clonar, "liberar": liberar})
+    atender({"inventar": inventar, "clonar": clonar, "escuchar": escuchar, "liberar": liberar})

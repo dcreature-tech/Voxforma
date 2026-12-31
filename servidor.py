@@ -7,7 +7,7 @@ from pathlib import Path
 from motores import formantes
 from motores.funciones import FUNCIONES, borrar_sobrantes, descarga_de, guardar_quitadas, instaladas, libera, pendiente, quitadas, tarjeta_antigua
 from motores.idioma import idioma_sistema
-from motores.mezcla import VOZ_BASE, igualar_voz, juntar, sonoridad
+from motores.mezcla import VOZ_BASE, igualar_voz, juntar, limitar, sonoridad
 
 BASE = Path(__file__).resolve().parent
 os.makedirs(BASE / "registro", exist_ok=True)
@@ -1199,7 +1199,7 @@ def estado():
         t["segundos"] = int(time.time() - t["inicio"])
         t.pop("cancelar", None)
     return {"trabajo": t or None, "error": ultimo["error"], "resultados": ultimo["resultados"], "otro_servidor": otro_servidor(),
-            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "funciones": funciones_puestas(), "descarga": ver_descarga(), "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "web": version_web()}
+            "faltan": [m.nombre for m in (qwen, rvc) if not m.python], "funciones": funciones_puestas(), "descarga": ver_descarga(), "version": VERSION, "entreno": entreno or None, "huellas": HUELLAS.is_file(), "oido": (BASE / OIDO).is_file(), "web": version_web()}
 
 
 @app.get("/api/trabajo/{numero}")
@@ -1323,10 +1323,10 @@ def generar(p: dict):
     return {"ok": True, "trabajo": numero}
 
 
-def empezar(t, tarea):
+def empezar(t, tarea, tipo="entrenar"):
     if trabajo:
         raise Problema("Ya hay algo en marcha. Espera a que termine o cancélalo.")
-    numero = apuntar_trabajo(tipo="entrenar")
+    numero = apuntar_trabajo(tipo=tipo)
     threading.Thread(target=correr, args=(t, tarea), daemon=True).start()
     return {"ok": True, "trabajo": numero}
 
@@ -1411,47 +1411,103 @@ def cortar(p: dict):
             recordar_entreno()
             return entreno
         ficha, d, n = pista_separada(p)
-        origen, pista = pista_entera(d, n), d["pistas"][n]
-        destino, guardada = SALIDAS / pista["archivo"], DATOS / f"{d['id']}_{n}_entera.wav"
-        x, sr = sf.read(str(origen), dtype="float32", always_2d=True)
-        cortes, silencio = trozos_validos(p, len(x) / sr), bool(p.get("silencio"))
-        quedan, i = [], 0
-        for a, b in [*cortes, [len(x) / sr, 0]]:
-            a = min(len(x), round(a * sr))
-            if a > i:
-                quedan.append((i, a))
-            i = round(b * sr)
-        if sum(b - a for a, b in quedan) < sr * 0.2:
-            raise Problema("Así no quedaría nada en esa pista. Deja al menos un trozo.")
-        tmp = destino.with_suffix(".parcial")
-        if cortes:
-            partes, y = [], np.zeros_like(x)
-            for a, b in quedan:
-                t = x[a:b].copy()
-                k = min(len(t) // 2, sr // 125)              # entradas y salidas suaves, para que no se oiga un chasquido
-                rampa = np.linspace(0, 1, k, dtype=np.float32)[:, None]
-                if a:
-                    t[:k] *= rampa
-                if b < len(x):
-                    t[len(t) - k:] *= rampa[::-1]
-                y[a:b] = t
-                partes.append(t)
-            if not guardada.is_file():
-                shutil.copyfile(origen, guardada)
-            sf.write(str(tmp), y if silencio else np.concatenate(partes), sr, format="WAV", subtype=sf.info(str(origen)).subtype)
-            reemplazar(tmp, destino)
-        elif guardada.is_file():
-            shutil.copyfile(guardada, tmp)
-            reemplazar(tmp, destino)
-            quitar(guardada)
-        pista["segundos"], pista["picos"] = medir(destino)
-        pista["v"] = nuevo_id()
-        pista.pop("edicion", None)
-        if cortes:
-            pista["edicion"] = {"cortes": cortes, "silencio": silencio, "entera": round(len(x) / sr, 2)}
-        guardar_json(ficha, d)
-        (TEMP / f"{d['id']}_{n}.mp3").unlink(missing_ok=True)
-        return {**pista, "n": n}
+        return rehacer_pista(ficha, d, n, trozos_validos(p, sf.info(str(pista_entera(d, n))).duration), bool(p.get("silencio")), d["pistas"][n].get("volumen", 0))
+
+
+@app.post("/api/volumen-pista")
+def volumen_pista(p: dict):
+    """Sube o baja una pista de Separar. Se parte siempre de la original, asi que cambiarlo muchas veces no la estropea."""
+    with candado:
+        if trabajo:
+            raise Problema("Ya hay algo en marcha. Espera a que termine o cancélalo.")
+        ficha, d, n = pista_separada(p)
+        e = d["pistas"][n].get("edicion") or {}
+        return rehacer_pista(ficha, d, n, e.get("cortes") or [], bool(e.get("silencio")), round(min(12.0, max(-12.0, float(p.get("volumen") or 0))), 1))
+
+
+def rehacer_pista(ficha, d, n, cortes, silencio, db):
+    """Vuelve a escribir una pista desde la original, con sus cortes y su volumen."""
+    origen, pista = pista_entera(d, n), d["pistas"][n]
+    destino, guardada = SALIDAS / pista["archivo"], DATOS / f"{d['id']}_{n}_entera.wav"
+    x, sr = sf.read(str(origen), dtype="float32", always_2d=True)
+    quedan, i = [], 0
+    for a, b in [*cortes, [len(x) / sr, 0]]:
+        a = min(len(x), round(a * sr))
+        if a > i:
+            quedan.append((i, a))
+        i = round(b * sr)
+    if sum(b - a for a, b in quedan) < sr * 0.2:
+        raise Problema("Así no quedaría nada en esa pista. Deja al menos un trozo.")
+    tmp = destino.with_suffix(".parcial")
+    if cortes or db:
+        partes, y = [], np.zeros_like(x)
+        for a, b in quedan:
+            t = x[a:b].copy()
+            k = min(len(t) // 2, sr // 125)              # entradas y salidas suaves, para que no se oiga un chasquido
+            rampa = np.linspace(0, 1, k, dtype=np.float32)[:, None]
+            if a:
+                t[:k] *= rampa
+            if b < len(x):
+                t[len(t) - k:] *= rampa[::-1]
+            y[a:b] = t
+            partes.append(t)
+        if not guardada.is_file():
+            shutil.copyfile(origen, guardada)
+        y = y if silencio or not cortes else np.concatenate(partes)
+        if db:
+            y = limitar(y * np.float32(10 ** (db / 20)))        # si un pico se pasa, se baja solo ese instante
+        sf.write(str(tmp), y, sr, format="WAV", subtype=sf.info(str(origen)).subtype)
+        reemplazar(tmp, destino)
+    elif guardada.is_file():
+        shutil.copyfile(guardada, tmp)
+        reemplazar(tmp, destino)
+        quitar(guardada)
+    pista["segundos"], pista["picos"] = medir(destino)
+    pista["v"], pista["volumen"] = nuevo_id(), db
+    pista.pop("edicion", None)
+    if cortes:
+        pista["edicion"] = {"cortes": cortes, "silencio": silencio, "entera": round(len(x) / sr, 2)}
+    guardar_json(ficha, d)
+    (TEMP / f"{d['id']}_{n}.mp3").unlink(missing_ok=True)
+    return {**pista, "n": n}
+
+
+# ---------------------------------------------------------------- escribir lo que dice un audio
+OIDO = "modelos/oido/whisper-large-v3-turbo.safetensors"
+
+
+def ejecutar_escuchar(t):
+    if not (BASE / OIDO).is_file():
+        from motores import instalar
+        instalar.ES = AJUSTES["idioma"] == "es"
+        def bajando(**k):
+            etapa("Descargando el modelo que escucha (solo la primera vez)", k.get("hecho", 0) >> 20, k.get("total", 0) >> 20)
+        try:
+            instalar.Instalacion(BASE, [], bajando).solo_modelos(uno=OIDO)
+        except instalar.Fallo as e:
+            raise Problema(str(e))
+    etapa("Preparando el audio")
+    corte = TEMP / f"{nuevo_id()}.wav"
+    ffmpeg(t["origen"], corte, "-ss", f"{t['inicio']}", "-t", f"{t['dura']}", "-ac", "1", "-ar", "16000")
+    dejar_solo(qwen)
+    texto = qwen.pedir("escuchar", avance, audio=str(corte), red=str(BASE / OIDO))["texto"]
+    corte.unlink(missing_ok=True)
+    if not texto:
+        raise Problema("No se entiende lo que dice ese trozo. Prueba con una parte más clara, o escríbelo tú.")
+    hechos[trabajo["id"]]["texto"] = texto
+
+
+@app.post("/api/escuchar")
+def escuchar(p: dict):
+    """Escribe lo que se dice en un fragmento de un audio subido (como mucho 30 segundos)."""
+    hace_falta("clonar")
+    origen = ruta_id(TEMP, p.get("audio") or "", ".wav")
+    inicio = max(0.0, float(p.get("inicio") or 0))
+    dura = min(30.0, float(p.get("fin") or inicio + 30) - inicio)
+    if dura < 0.5:
+        raise Problema("Ese fragmento es demasiado corto.")
+    with candado:
+        return empezar({"origen": origen, "inicio": inicio, "dura": dura}, ejecutar_escuchar, "escuchar")
 
 
 @app.get("/api/onda")

@@ -16,6 +16,8 @@ voxforma cut last --track 1 --parts 1:05-1:12 2:30-2:33.5      (without --parts 
 voxforma train a.wav b.wav -n "My voice" -c normal
 voxforma cut --audio-voice 1 --parts 0:10-0:12      (removes parts from a voice in the prepared audio, before training)
 voxforma copy last -o C:\Music --mp3
+voxforma transcribe AUDIO --from 3 --to 15      (writes what is said; in “clone”, the auto value of the sample text does the same)
+voxforma mix last 4 --track 1      (volume of a separated track)
 voxforma mix last -3      (vocal volume in a converted song, from -12 to 12)
 voxforma add-voice voice.zip      (a downloaded RVC voice)
 voxforma save-voice last "Anna"
