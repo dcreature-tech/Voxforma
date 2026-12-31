@@ -34,7 +34,7 @@ How to use it from the terminal, or by leaving requests in a folder: see `TERMIN
 
 Folder names are in Spanish in both languages.
 
-- `voces RVC`: the voices for Convert, one folder per voice (`.pth` and its `.index`).
+- `voces RVC`: the voices for Convert, one folder per voice (`.pth` and its `.index`). The ones you train here also hold `audio de entrenamiento.flac`, the cleaned audio, so it can be reused. Remove it before sharing the folder.
 - `voces`: the voices saved for Clone.
 - `salidas`: the audio made. `salidas/datos` has the details of each one.
 - `pedidos`: the request box. `registro`: messages from each engine, to look for faults. `temporales`: emptied at startup, except the last audio prepared for training.

@@ -32,7 +32,7 @@ voxforma anadir-funcion clonar      (la descarga otra vez)
 ```
 
 - Un AUDIO puede ser un archivo, `ultimo`, o el identificador que da `voxforma audios` (con `--pista N` si tiene varias).
-- `entrenar` usa solo la voz que más habla. Con `--solo-preparar` dice qué voces encontró, y con `--voces 2` se elige otra.
+- `entrenar` usa solo la voz que más habla. Con `--solo-preparar` dice qué voces encontró, y con `--voces 2` se elige otra. Con `--audio-de VOZ` entrena otra vez con el audio de una voz ya entrenada, sin limpiarlo de nuevo.
 - Con `--musica` los coros se quedan como en la original; `--cambiar-coros` los cambia también.
 - `terminar` acaba un entrenamiento antes de tiempo y se queda con lo mejor hasta ese momento; `cancelar` lo descarta.
 - Cada resultado dice cuánto tardó (`tardo`, en segundos, con `--json`).

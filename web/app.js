@@ -120,6 +120,7 @@ function modo(m, quedarse) {
 const AYUDAS = {
   'label:has(> #idioma)': 'El idioma en que está escrito el texto. Si no coincide, la voz lo lee con mal acento.',
   'label:has(> #ini)': 'Dónde empieza el trozo que se copia. También puedes arrastrar los bordes en la onda.',
+  '#reusar-ent': 'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.',
   '#escuchar': 'Voxforma escucha el fragmento y escribe lo que dice, en su idioma. Revísalo: si algo no se entendía bien, corrígelo a mano.',
   'label:has(> #fin)': 'Dónde termina el trozo que se copia. También puedes arrastrar los bordes en la onda.',
   '#caja-modelo': 'Cada modelo separa de forma un poco distinta. Si con uno queda música en la voz, prueba con el otro.',
@@ -383,6 +384,9 @@ function pintarCorte() {
 const preparadoVale = () => { const e = est.entreno; return !!e && e.fase === 'preparado' && e.limpiar === $('#limpiar-ent').checked && e.solo === $('#solo-ent').checked && est.ent.length > 0 && e.audios.join() === est.ent.map(a => a.id).join(); };
 const minutos = s => s < 90 ? T('{n} segundos', {n: Math.round(s)}) : T('{n} minutos', {n: s < 600 ? decimal(s / 60) : Math.round(s / 60)});
 function pintarEntreno() {
+  if (est.reuso && !(est.ent.length === 1 && est.ent[0].id === est.reuso)) { est.reuso = null; $('#limpiar-ent').checked = $('#solo-ent').checked = true; }      // se cambio por otro audio
+  const conAudio = est.voces.filter(v => v.audio); $('#caja-reusar').hidden = !conAudio.length || est.ent.length > 0 || !!est.trabajo;
+  $('#reusar').replaceChildren(el('option', {value: '', textContent: T('Elige una voz')}), ...conAudio.map(v => el('option', {value: v.id, textContent: v.nombre})));
   const lista = $('#lista-ent'), t = est.trabajo && est.trabajo.tipo === 'entrenar' ? est.trabajo : null, e = est.entreno, vale = preparadoVale();
   const llave = AJUSTES.idioma + est.ent.map(a => a.id);
   if (lista.dataset.k !== llave) lista.replaceChildren(...est.ent.map(a => { const x = el('button', {type: 'button', className: 'enlace', textContent: T('Quitar'), onclick: () => { est.ent = est.ent.filter(o => o !== a); pintarEntreno(); receta(); }}); x.setAttribute('aria-label', T('Quitar {n}', {n: a.nombre}));
@@ -411,7 +415,7 @@ function pintarEntreno() {
   else if (e && e.fase === 'listo') { $('#titulo-marcha').textContent = T('La voz «{n}» está lista', {n: e.nombre}); $('#texto-marcha').textContent = T('Ya aparece con tus demás voces en Inventar, Clonar y Convertir.') + (!e.epocas ? '' : ' ' + T('Dio {p} pasos, que equivalen a {n} épocas.', {p: miles(e.pasos), n: e.epocas}) + (e.epoca < e.epocas ? ' ' + T('Se guardó la {n}, que fue la mejor.', {n: e.epoca}) : '')); }
   const m = t ? t.muestra : e && e.fase === 'listo' && e.id;
   if (m) { $('#oir-muestra').dataset.texto = t ? 'Escuchar cómo va' : 'Escuchar una muestra'; ponerLinea($('#linea-muestra'), 'muestra:' + m, '/api/entreno/muestra?v=' + m, 0, $('#oir-muestra')); }
-  $('#terminar').hidden = !t; $('#usar-voz').hidden = !!t || !hay('convertir');
+  $('#terminar').hidden = !t; $('#usar-voz').hidden = !!t || !hay('convertir'); $('#reusar-ent').hidden = !!t || !e || !conAudio.some(v => v.id === e.voz);
 }
 let segEnt = 0;
 function pintarVoces(e, otraVez) {
@@ -444,6 +448,16 @@ const pintarEnt = fuente($('#fuente-ent'), 'ent', () => { pintarEntreno(); recet
 $('#limpiar-ent').onchange = $('#solo-ent').onchange = () => { pintarEntreno(); receta(); pintarCinta(); };
 $$('[name=calidad]').forEach(r => r.onchange = tarda);
 $('#terminar').onclick = intentar(async () => { $('#terminar').disabled = true; await api('terminar', {method: 'POST'}); });
+/* el audio de una voz ya esta limpio y recortado: solo hay que prepararlo, y el nombre y el nivel quedan puestos */
+const reusar = intentar(async voz => {
+  if (est.trabajo) throw Error(T('Ya hay algo en marcha. Espera a que termine o cancélalo.'));
+  const a = await api('reusar-audio', {json: {voz}});
+  est.ent = [{id: a.id, segundos: a.segundos, nombre: T('Audio de {n}', {n: a.nombre})}]; est.reuso = a.id;
+  $('#limpiar-ent').checked = $('#solo-ent').checked = false; $('#nombre-ent').value = a.para; $('[name=calidad][value=maxima]').checked = true;
+  pintarEntreno(); receta(); pintarCinta(); $('#form').requestSubmit();
+});
+$('#reusar-ent').onclick = () => reusar(est.entreno.voz);
+$('#reusar').onchange = () => { if ($('#reusar').value) reusar($('#reusar').value); };
 $('#usar-voz').onclick = () => { est.applio = est.entreno.voz; memoria.poner({applio: est.applio}); modo('convertir'); };
 
 /* reproductor unico */
@@ -834,7 +848,7 @@ async function mirar() {
   if (antes || s.trabajo) receta();
   if (est.modo === 'entrenar' && (antes || s.trabajo) || idEnt !== (s.entreno || {}).id) {
     pintarEntreno();
-    if (idEnt !== (s.entreno || {}).id) { receta(); pintarCinta(); if (antes) { if (s.entreno.fase === 'listo') { $('#nombre-ent').value = ''; est.ent = []; await recargar(); pintarEntreno(); receta(); } $(s.entreno.fase === 'listo' ? '#en-marcha' : '#preparado').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); } }
+    if (idEnt !== (s.entreno || {}).id) { receta(); pintarCinta(); if (antes) { if (s.entreno.fase === 'listo') { $('#nombre-ent').value = ''; est.ent = []; $('#limpiar-ent').checked = $('#solo-ent').checked = true; await recargar(); pintarEntreno(); receta(); } $(s.entreno.fase === 'listo' ? '#en-marcha' : '#preparado').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); } }
   }
   if (s.resultados.join() !== vistos) { vistos = s.resultados.join(); if (vistos) { est.nuevos = s.resultados; await cargarResultados(); if (document.body.classList.contains('sin-panel')) $('#panel').classList.add('aviso'); } }
   if (antes && !s.trabajo && !cancelado && AJUSTES.sonido) campana();

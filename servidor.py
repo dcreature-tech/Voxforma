@@ -962,6 +962,9 @@ def juntar_voz(solo, elegidas, al_avanzar, cortes=None):
     return {**r, "archivo": nuevo.name}
 
 
+AUDIO_DE_VOZ = "audio de entrenamiento.flac"      # va junto a la voz, ya limpio y recortado, para poder entrenar otra vez con el
+
+
 def ejecutar_entreno(t):
     for m in MOTORES:       # es largo: se cierran del todo para dejar libre tambien la memoria normal
         if m is not entrenador:
@@ -976,6 +979,12 @@ def ejecutar_entreno(t):
     while destino.exists():
         destino, n = VOCES_RVC / f"{r['nombre']} {n}", n + 1
     shutil.move(carpeta, destino)
+    try:
+        x, sr = sf.read(str(CARPETA_ENTRENO / entreno["archivo"]), dtype="int16")
+        sf.write(str(destino / AUDIO_DE_VOZ), x, sr, format="FLAC", subtype="PCM_16")
+    except (OSError, RuntimeError) as e:            # la voz ya esta: que falle esto no la estropea
+        (destino / AUDIO_DE_VOZ).unlink(missing_ok=True)
+        print("No pude guardar el audio de la voz:", e)
     voz = next(v for v in voces_applio().values() if Path(v["modelo"]).parent == destino)
     entreno.update(fase="listo", id=nuevo_id(), voz=voz["id"], nombre=voz["nombre"], pasos=r["pasos"], epoca=r["epoca"], epocas=r["epocas"], tardo=round(time.time() - trabajo["inicio"], 1))
     ESTADO_ENTRENO.unlink(missing_ok=True)
@@ -1218,9 +1227,27 @@ def ver_trabajo(numero: str):
     return {**d, "resultados": list(d["resultados"]), "trabajo": actual if actual and actual.get("id") == numero else None}
 
 
+def audio_de_voz(v):
+    r = Path(v["modelo"]).parent / AUDIO_DE_VOZ
+    return r if r.is_file() else None
+
+
+@app.post("/api/reusar-audio")
+def reusar_audio(p: dict):
+    """Pone otra vez, como si se acabara de subir, el audio con el que se entreno una voz."""
+    v = voces_applio().get(str(p.get("voz")))
+    origen = v and audio_de_voz(v)
+    if not origen:
+        raise Problema("Esa voz no tiene guardado el audio con el que se entrenó.")
+    id_ = nuevo_id()
+    ffmpeg(origen, TEMP / f"{id_}.wav", "-ar", "44100")
+    seg, picos = medir(TEMP / f"{id_}.wav", 300)
+    return {"id": id_, "segundos": seg, "picos": picos, "nombre": v["nombre"], "para": re.sub(r"[_ ]?\d+e( \d+)?$", "", origen.parent.name) or origen.parent.name}
+
+
 @app.get("/api/applio")
 def listar_applio():
-    return [{"id": v["id"], "nombre": v["nombre"], "con_indice": bool(v["indice"])} for v in voces_applio().values()]
+    return [{"id": v["id"], "nombre": v["nombre"], "con_indice": bool(v["indice"]), "audio": bool(audio_de_voz(v))} for v in voces_applio().values()]
 
 
 def es_voz_rvc(f):

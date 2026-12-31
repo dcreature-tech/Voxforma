@@ -113,6 +113,7 @@ ponerTema();
   <section data-en="entrenar">
     <h2 class="pregunta">¿Con qué audios?</h2>
     <div class="fuente" id="fuente-ent"></div>
+    <p class="linea" id="caja-reusar" hidden><label>O reutiliza el audio de una voz <select id="reusar"></select></label></p>
     <ul id="lista-ent"></ul>
     <div id="medidor" hidden><div class="barra"><i></i></div><p id="veredicto"></p></div>
     <label class="casilla"><input type="checkbox" id="limpiar-ent" checked> Limpiar el audio si lo necesita</label>
@@ -144,7 +145,7 @@ ponerTema();
   <section data-en="entrenar" id="en-marcha" hidden>
     <h2 class="pregunta" id="titulo-marcha"></h2>
     <p id="texto-marcha"></p>
-    <div class="linea"><button type="button" class="suave" id="oir-muestra">Escuchar cómo va</button><button type="button" class="suave" id="terminar">Terminar ahora y guardar</button><button type="button" class="suave" id="usar-voz">Usarla en Convertir</button></div>
+    <div class="linea"><button type="button" class="suave" id="oir-muestra">Escuchar cómo va</button><button type="button" class="suave" id="terminar">Terminar ahora y guardar</button><button type="button" class="suave" id="reusar-ent">Reutilizar el audio</button><button type="button" class="suave" id="usar-voz">Usarla en Convertir</button></div>
     <div id="linea-muestra"></div>
   </section>
   <section data-en="entrenar" id="datos-voz">

@@ -1,5 +1,10 @@
 /* Traducción al hindi. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.hi = [{
+  'Reutilizar el audio': 'ऑडियो फिर इस्तेमाल करें',
+  'Audio de {n}': '{n} का ऑडियो',
+  'O reutiliza el audio de una voz': 'या किसी आवाज़ का ऑडियो फिर इस्तेमाल करें',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'वही ऑडियो, पहले से साफ़ और कटा हुआ, फिर लगाता है ताकि दूसरे स्तर पर सिखाया जा सके। मौजूदा आवाज़ बनी रहती है।',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'उस आवाज़ का प्रशिक्षण ऑडियो सहेजा हुआ नहीं है।',
   'Inventar': 'बनाएँ',
   'Describe una voz y habla con ella': 'आवाज़ का वर्णन करें और उससे बुलवाएँ',
   'Clonar': 'क्लोन करें',

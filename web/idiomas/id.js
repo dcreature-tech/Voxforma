@@ -1,5 +1,10 @@
 /* Traducción al indonesio. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.id = [{
+  'Reutilizar el audio': 'Pakai ulang audio',
+  'Audio de {n}': 'Audio {n}',
+  'O reutiliza el audio de una voz': 'Atau pakai ulang audio sebuah suara',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Memasang lagi audio yang sama, sudah bersih dan terpotong, untuk dilatih pada tingkat lain. Suara yang sudah ada tetap disimpan.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'Audio pelatihan suara itu tidak tersimpan.',
   'Inventar': 'Ciptakan',
   'Describe una voz y habla con ella': 'Jelaskan sebuah suara dan buat ia berbicara',
   'Clonar': 'Klon',

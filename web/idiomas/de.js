@@ -1,5 +1,10 @@
 /* Traducción al alemán. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.de = [{
+  'Reutilizar el audio': 'Audio wiederverwenden',
+  'Audio de {n}': 'Audio von {n}',
+  'O reutiliza el audio de una voz': 'Oder das Audio einer Stimme wiederverwenden',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Nimmt dasselbe Audio noch einmal, schon gesäubert und geschnitten, um auf einer anderen Stufe zu trainieren. Die vorhandene Stimme bleibt erhalten.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'Für diese Stimme ist kein Trainingsaudio gespeichert.',
   'Inventar': 'Erfinden',
   'Describe una voz y habla con ella': 'Beschreibe eine Stimme und lass sie sprechen',
   'Clonar': 'Klonen',

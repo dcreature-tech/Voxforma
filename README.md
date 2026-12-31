@@ -47,7 +47,7 @@ The app opens in the language of your system if it is one of its nine, and in En
 - **Clone a voice:** add a clean 5 to 15 second recording, write what is said in it, and the new text.
 - **Change the voice in a song:** in Convert, add an RVC voice (a `.zip`, or the `.pth` with its `.index`), drop the song and tick that it has music. Voxforma does not include any RVC voices: use your own or build one in Train.
 - **Separate:** drop the audio or video and choose what you want to get.
-- **Train a voice:** drop recordings of one person, ideally 10 minutes or more. Voxforma cleans them, lets you listen and cut what does not belong, and then trains. The epochs are added to the name, for example `Ana_200e`.
+- **Train a voice:** drop recordings of one person, ideally 10 minutes or more. Voxforma cleans them, lets you listen and cut what does not belong, and then trains. The epochs are added to the name, for example `Ana_200e`. The cleaned audio is saved next to the voice, so you can reuse it later to train at another level. If you share a voice's folder, remove `audio de entrenamiento.flac` first.
 
 The first audio of each session takes longer, because the model has to be loaded onto the card. On a laptop RTX 5060, cloning a short text takes about a minute and a half, and changing the voice in a song about a minute.
 

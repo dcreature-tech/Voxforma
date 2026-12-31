@@ -1,5 +1,10 @@
 /* Traducción al francés. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.fr = [{
+  'Reutilizar el audio': 'Réutiliser l’audio',
+  'Audio de {n}': 'Audio de {n}',
+  'O reutiliza el audio de una voz': 'Ou réutilisez l’audio d’une voix',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Remet le même audio, déjà nettoyé et coupé, pour l’entraîner à un autre niveau. La voix que vous avez déjà est conservée.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'L’audio d’entraînement de cette voix n’a pas été enregistré.',
   'Inventar': 'Créer',
   'Describe una voz y habla con ella': 'Décrivez une voix et faites-la parler',
   'Clonar': 'Cloner',

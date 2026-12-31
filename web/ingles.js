@@ -1,6 +1,11 @@
 'use strict';
 /* Traduccion al ingles. La clave es el texto en espanol tal como aparece en el programa. */
 const EN = {
+  'Reutilizar el audio': 'Reuse the audio',
+  'Audio de {n}': 'Audio of {n}',
+  'O reutiliza el audio de una voz': 'Or reuse the audio of a voice',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Puts the same audio back, already cleaned and cut, to train at another level. The voice you already have is kept.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'That voice does not have its training audio saved.',
   // cabecera
   'Inventar': 'Create', 'Describe una voz y habla con ella': 'Describe a voice and make it speak', 'Clonar': 'Clone', 'Copia la voz de un audio': 'Copy the voice in a recording',
   'Convertir': 'Convert', 'Cambia la voz de una grabación': 'Change the voice in a recording', 'Separar': 'Separate', 'Aparta la voz de la música': 'Split vocals from music',

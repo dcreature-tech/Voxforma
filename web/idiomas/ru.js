@@ -1,5 +1,10 @@
 /* Traducción al ruso. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.ru = [{
+  'Reutilizar el audio': 'Взять то же аудио',
+  'Audio de {n}': 'Аудио голоса {n}',
+  'O reutiliza el audio de una voz': 'Или возьмите аудио готового голоса',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Снова ставит то же аудио, уже очищенное и обрезанное, чтобы обучить на другом уровне. Имеющийся голос сохраняется.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'Для этого голоса не сохранено аудио, на котором он обучался.',
   'Inventar': 'Создать',
   'Describe una voz y habla con ella': 'Опишите голос, и он заговорит',
   'Clonar': 'Клонировать',

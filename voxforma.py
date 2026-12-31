@@ -406,7 +406,10 @@ def o_cortar(a):
 def o_entrenar(a):
     if not a.nombre and not a.solo_preparar:
         raise Fallo(t("Ponle un nombre a la voz con -n NOMBRE."))
-    if a.audio:
+    if a.audio_de:
+        r = api("reusar-audio", {"voz": buscar([v for v in api("applio") if v["audio"]], a.audio_de, "la voz")["id"]})
+        e = trabajar("preparar-voz", {"audios": [{k: r[k] for k in ("id", "nombre", "segundos")}], "limpiar": False, "solo": False})["entreno"]
+    elif a.audio:
         lista = [suelto(x) for x in a.audio]
         e = trabajar("preparar-voz", {"audios": [{k: x[k] for k in ("id", "nombre", "segundos")} for x in lista], "limpiar": not a.sin_limpiar, "solo": not a.todas_las_voces})["entreno"]
     else:
@@ -762,6 +765,7 @@ def lector():
     s.add_argument("audio", nargs="*", metavar="AUDIO", help="sin audios, sigue con los últimos preparados")
     s.add_argument("-n", "--nombre", help="nombre de la voz")
     s.add_argument("-c", "--calidad", default="normal", choices=("rapida", "normal", "maxima"), help="nivel de entrenamiento")
+    s.add_argument("--audio-de", metavar="VOZ", help="entrenar otra vez con el audio de una voz que ya entrenaste")
     s.add_argument("--sin-limpiar", action="store_true", help="no buscar música, ruido ni eco")
     s.add_argument("--todas-las-voces", action="store_true", help="no quitar a las otras personas que hablen en el audio")
     s.add_argument("--voces", type=int, nargs="+", metavar="N", help="qué voces del audio usar, si no es la que más habla")

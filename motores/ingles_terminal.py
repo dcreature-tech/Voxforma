@@ -8,7 +8,7 @@ OPCIONES = {"--salida": "--output", "--archivo": "--file", "--idioma": "--langua
             "--por-partes": "--in-parts", "--afinar": "--autotune", "--pista": "--track", "--si": "--yes", "--descripcion": "--description",
             "--versiones": "--versions", "--guardar": "--save", "--referencia": "--reference", "--guardada": "--saved", "--desde": "--from", "--hasta": "--to",
             "--dice": "--transcript", "--cambiar-coros": "--change-backing", "--musica": "--music", "--sacar": "--extract", "--con-silencios": "--keep-silences", "--modelo": "--model", "--voz-del-audio": "--audio-voice", "--trozos": "--parts", "--dejar-silencio": "--leave-silence",
-            "--nombre": "--name", "--calidad": "--quality", "--sin-limpiar": "--no-clean", "--todas-las-voces": "--all-voices", "--voces": "--voices",
+            "--nombre": "--name", "--calidad": "--quality", "--sin-limpiar": "--no-clean", "--audio-de": "--audio-from", "--todas-las-voces": "--all-voices", "--voces": "--voices",
             "--solo-preparar": "--prepare-only"}
 VALORES = {"inventar": "create", "clonar": "clone", "convertir": "convert", "separar": "separate", "entrenar": "train", "mujer": "female", "hombre": "male", "grave": "low", "aguda": "high", "voz": "vocals", "coros": "backing", "personas": "people", "pistas": "stems", "eco": "echo", "ruido": "noise", "rapida": "quick", "maxima": "thorough"}
 AJUSTES = {"idioma": "language", "tema": "theme", "negro": "black", "texto": "text", "ventana": "window", "sonido": "sound", "soltar": "release", "fondo": "background"}
@@ -44,7 +44,7 @@ TEXTOS = {
     "voz y música; voz principal, coros y música; una pista por persona; cuatro pistas; quitar eco o quitar ruido": "vocals and music; lead, backing and music; one track per person; four stems; remove echo or remove noise",
     "con personas: cada voz en su momento, en silencio cuando hablan los demás": "with people: each voice at its original time, silent while others speak",
     "modelo concreto (ver «voxforma modelos»)": "specific model (see “voxforma models”)", "crear una voz nueva con audios de alguien": "build a new voice from someone's recordings",
-    "sin audios, sigue con los últimos preparados": "with no audio, continues with the last ones prepared", "nombre de la voz": "voice name", "nivel de entrenamiento": "training level", "no buscar música, ruido ni eco": "do not look for music, noise or echo",
+    "sin audios, sigue con los últimos preparados": "with no audio, continues with the last ones prepared", "nombre de la voz": "voice name", "entrenar otra vez con el audio de una voz que ya entrenaste": "train again with the audio of a voice you already trained", "nivel de entrenamiento": "training level", "no buscar música, ruido ni eco": "do not look for music, noise or echo",
     "no quitar a las otras personas que hablen en el audio": "do not remove other people speaking in the audio", "qué voces del audio usar, si no es la que más habla": "which voices in the audio to use, if not the one that speaks the most",
     "limpiar y recortar el audio, sin entrenar todavía": "clean and trim the audio, without training yet", "acabar ya el entrenamiento y guardar la voz": "end the training now and save the voice", "cancelar lo que esté haciendo": "cancel whatever it is doing",
     "qué está haciendo Voxforma": "what Voxforma is doing", "voces disponibles": "available voices", "añadir una voz RVC descargada": "add a downloaded RVC voice", "el .zip, o el .pth con su .index": "the .zip, or the .pth with its .index",

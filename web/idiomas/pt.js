@@ -1,5 +1,10 @@
 /* Traducción al portugués. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.pt = [{
+  'Reutilizar el audio': 'Reutilizar o áudio',
+  'Audio de {n}': 'Áudio de {n}',
+  'O reutiliza el audio de una voz': 'Ou reutilize o áudio de uma voz',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Coloca de novo o mesmo áudio, já limpo e cortado, para treinar em outro nível. A voz que você já tem é mantida.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'Essa voz não tem salvo o áudio com que foi treinada.',
   'Inventar': 'Criar',
   'Describe una voz y habla con ella': 'Descreva uma voz e fale com ela',
   'Clonar': 'Clonar',

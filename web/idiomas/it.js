@@ -1,5 +1,10 @@
 /* Traducción al italiano. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.it = [{
+  'Reutilizar el audio': 'Riutilizza l’audio',
+  'Audio de {n}': 'Audio di {n}',
+  'O reutiliza el audio de una voz': 'Oppure riutilizza l’audio di una voce',
+  'Vuelve a poner el mismo audio, ya limpio y recortado, para entrenar con otro nivel. La voz que ya tienes se conserva.': 'Rimette lo stesso audio, già pulito e tagliato, per addestrare a un altro livello. La voce che hai già viene conservata.',
+  'Esa voz no tiene guardado el audio con el que se entrenó.': 'Quella voce non ha salvato l’audio con cui è stata addestrata.',
   'Inventar': 'Crea',
   'Describe una voz y habla con ella': 'Descrivi una voce e falla parlare',
   'Clonar': 'Clona',

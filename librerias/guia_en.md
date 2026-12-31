@@ -32,7 +32,7 @@ voxforma add-feature clone      (downloads it again)
 ```
 
 - An AUDIO can be a file, `last`, or the identifier given by `voxforma audios` (with `--track N` if it has several).
-- `train` uses only the voice that speaks the most. `--prepare-only` tells which voices it found, and `--voices 2` picks another one.
+- `train` uses only the voice that speaks the most. `--prepare-only` tells which voices it found, and `--voices 2` picks another one. `--audio-from VOICE` trains again with the audio of a voice you already trained, without cleaning it again.
 - With `--music` the backing vocals stay as in the original; `--change-backing` changes them too.
 - `finish` ends a training early and keeps the best result so far; `cancel` discards it.
 - Each result says how long it took (`tardo`, in seconds, with `--json`).

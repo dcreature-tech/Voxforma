@@ -32,7 +32,7 @@ Cómo usarlo desde la terminal, o dejándole pedidos en una carpeta: ver `TERMIN
 
 ## Qué hay en cada carpeta
 
-- `voces RVC`: las voces para Convertir, una carpeta por voz (`.pth` y su `.index`).
+- `voces RVC`: las voces para Convertir, una carpeta por voz (`.pth` y su `.index`). Las que entrenas aquí llevan también `audio de entrenamiento.flac`, el audio ya limpio, para poder reutilizarlo. Quítalo antes de compartir la carpeta.
 - `voces`: las voces guardadas para Clonar.
 - `salidas`: los audios hechos. En `salidas/datos` está la ficha de cada uno.
 - `pedidos`: el buzón. `registro`: los mensajes de cada motor, para buscar fallos. `temporales`: se vacía al arrancar, menos el último audio preparado para entrenar.
