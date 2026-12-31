@@ -301,13 +301,16 @@ function fuente(caja, clave, alCambiar, varios) {
   const archivo = el('input', {type: 'file', accept: 'audio/*,video/*', hidden: true, multiple: !!varios});
   let grab = null, crono = 0;
   const texto = el('p'), subir = el('button', {type: 'button', className: 'suave', onclick: () => archivo.click()}),
-    grabar = el('button', {type: 'button', className: 'suave'}), oir = el('button', {type: 'button', className: 'suave', textContent: T('Escuchar')}), tira = el('div', {className: 'tira'});
+    grabar = el('button', {type: 'button', className: 'suave'}), oir = el('button', {type: 'button', className: 'suave', textContent: T('Escuchar')}), tira = el('div', {className: 'tira'}),
+    quitar = el('button', {type: 'button', className: 'suave', onclick: () => {
+      if (est.sonando === 'corte' || (est.sonando || '').startsWith(clave + ':')) { audio.pause(); audio.removeAttribute('src'); audio.load(); est.sonando = null; }
+      est[clave] = null; if (clave === 'ref') { $('#ref-texto').value = ''; $('#fragmento').hidden = true; } pintar(); receta(); pintarCinta(); subir.focus(); }});
   const pintar = () => {
     const a = varios ? null : est[clave];
     caja.classList.toggle('lleno', !!a);
     texto.textContent = a ? `${a.nombre} (${reloj(a.segundos)})` : varios ? T('Arrastra aquí uno o varios audios o videos') : T('Arrastra aquí un audio o un video');
     if (a) { const u = a.url || `/api/audio/${a.id}`; ponerLinea(tira, clave + ':' + u, u, a.segundos, oir); } tira.hidden = !a;
-    subir.textContent = a ? T('Cambiar') : varios ? T('Elegir archivos') : T('Elegir archivo'); oir.hidden = !a;
+    subir.textContent = a ? T('Cambiar') : varios ? T('Elegir archivos') : T('Elegir archivo'); oir.hidden = quitar.hidden = !a; quitar.textContent = T('Quitar');
     grabar.textContent = T('Grabar mi voz'); grabar.classList.remove('grabando');
   };
   const enviar = intentar(async (...fs) => {
@@ -332,7 +335,7 @@ function fuente(caja, clave, alCambiar, varios) {
   caja.ondragover = e => { e.preventDefault(); caja.classList.add('encima'); };
   caja.ondragleave = () => caja.classList.remove('encima');
   caja.ondrop = e => { e.preventDefault(); caja.classList.remove('encima'); enviar(...e.dataTransfer.files); };
-  caja.replaceChildren(texto, oir, subir, grabar, archivo, tira); pintar();
+  caja.replaceChildren(texto, oir, subir, quitar, grabar, archivo, tira); pintar();
   return pintar;
 }
 function nuevaRef() {
