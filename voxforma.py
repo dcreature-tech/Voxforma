@@ -788,7 +788,7 @@ def lector():
     orden("mezcla", o_mezcla, "cambiar el volumen de la voz en una canción convertida, o el de una pista separada", audio, pista, salida).add_argument("db", type=float, help="de -12 a 12")
     orden("borrar", o_borrar, "borrar un audio", audio, si)
     orden("ajustes", o_ajustes, "ver o cambiar los ajustes").add_argument("cambios", nargs="*", metavar="AJUSTE=VALOR",
-          help="idioma=es|en|pt|fr|de|it|id|ru|hi, tema=oscuro|claro|sistema|oceano|ciruela|original|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no")
+          help="idioma=es|en|pt|fr|de|it|id|ru|hi, tema=oscuro|claro|sistema|oceano|ciruela|original|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=0.85|1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no")
     orden("soltar-gpu", simple("soltar-gpu", "La tarjeta gráfica está libre."), "liberar la tarjeta gráfica")
     orden("recargar", o_recargar, "volver a mirar voces y modelos")
     orden("abrir", o_abrir, "abrir la ventana")

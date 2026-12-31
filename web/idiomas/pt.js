@@ -1,5 +1,6 @@
 /* Traducción al portugués. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.pt = [{
+  'Pequeño': 'Pequeno',
   'Reutilizar el audio': 'Reutilizar o áudio',
   'Audio de {n}': 'Áudio de {n}',
   'O reutiliza el audio de una voz': 'Ou reutilize o áudio de uma voz',

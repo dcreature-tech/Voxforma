@@ -1,5 +1,6 @@
 /* Traducción al alemán. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.de = [{
+  'Pequeño': 'Klein',
   'Reutilizar el audio': 'Audio wiederverwenden',
   'Audio de {n}': 'Audio von {n}',
   'O reutiliza el audio de una voz': 'Oder das Audio einer Stimme wiederverwenden',

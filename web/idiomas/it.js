@@ -1,5 +1,6 @@
 /* Traducción al italiano. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.it = [{
+  'Pequeño': 'Piccolo',
   'Reutilizar el audio': 'Riutilizza l’audio',
   'Audio de {n}': 'Audio di {n}',
   'O reutiliza el audio de una voz': 'Oppure riutilizza l’audio di una voce',

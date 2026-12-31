@@ -1,5 +1,6 @@
 /* Traducción al hindi. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.hi = [{
+  'Pequeño': 'छोटा',
   'Reutilizar el audio': 'ऑडियो फिर इस्तेमाल करें',
   'Audio de {n}': '{n} का ऑडियो',
   'O reutiliza el audio de una voz': 'या किसी आवाज़ का ऑडियो फिर इस्तेमाल करें',

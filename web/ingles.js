@@ -1,6 +1,7 @@
 'use strict';
 /* Traduccion al ingles. La clave es el texto en espanol tal como aparece en el programa. */
 const EN = {
+  'Pequeño': 'Small',
   'Reutilizar el audio': 'Reuse the audio',
   'Audio de {n}': 'Audio of {n}',
   'O reutiliza el audio de una voz': 'Or reuse the audio of a voice',

@@ -1,5 +1,6 @@
 /* Traducción al ruso. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.ru = [{
+  'Pequeño': 'Мелкий',
   'Reutilizar el audio': 'Взять то же аудио',
   'Audio de {n}': 'Аудио голоса {n}',
   'O reutiliza el audio de una voz': 'Или возьмите аудио готового голоса',

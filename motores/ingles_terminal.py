@@ -57,8 +57,8 @@ TEXTOS = {
     ", tardó {n}": ", took {n}",
     "hacer la voz más femenina o más masculina sin cambiar las notas": "make the voice more feminine or masculine without changing the notes", "fuerza de los formantes, de 0 a 100": "formant strength, 0 to 100",
     "borrar un audio": "delete an audio", "ver o cambiar los ajustes": "see or change the settings",
-    "idioma=es|en|pt|fr|de|it|id|ru|hi, tema=oscuro|claro|sistema|oceano|ciruela|original|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no":
-        "language=es|en|pt|fr|de|it|id|ru|hi, theme=dark|light|system|ocean|plum|original|catppuccin|green-apple|lavender|midnight-dusk|nord|strawberry|tako|turquoise|tidal-wave|yin-yang|yotsuba|tokyo-night|monochrome, black=yes|no, text=1|1.15|1.3, window=maximized|normal, sound=yes|no, release=2|10|30, background=yes|no",
+    "idioma=es|en|pt|fr|de|it|id|ru|hi, tema=oscuro|claro|sistema|oceano|ciruela|original|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=0.85|1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no":
+        "language=es|en|pt|fr|de|it|id|ru|hi, theme=dark|light|system|ocean|plum|original|catppuccin|green-apple|lavender|midnight-dusk|nord|strawberry|tako|turquoise|tidal-wave|yin-yang|yotsuba|tokyo-night|monochrome, black=yes|no, text=0.85|1|1.15|1.3, window=maximized|normal, sound=yes|no, release=2|10|30, background=yes|no",
     "liberar la tarjeta gráfica": "free the graphics card", "volver a mirar voces y modelos": "look for voices and models again", "abrir la ventana": "open the window", "apagar Voxforma del todo": "shut Voxforma down completely",
     "hacer varias órdenes seguidas": "run several commands in a row", "archivo de texto con una orden por línea, sin la palabra voxforma": "text file with one command per line, without the word voxforma",
     # errores al escribir la orden

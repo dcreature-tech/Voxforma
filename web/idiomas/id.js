@@ -1,5 +1,6 @@
 /* Traducción al indonesio. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.id = [{
+  'Pequeño': 'Kecil',
   'Reutilizar el audio': 'Pakai ulang audio',
   'Audio de {n}': 'Audio {n}',
   'O reutiliza el audio de una voz': 'Atau pakai ulang audio sebuah suara',

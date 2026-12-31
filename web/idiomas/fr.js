@@ -1,5 +1,6 @@
 /* Traducción al francés. La clave es el texto en español. Lo que falte aquí sale en inglés. */
 IDIOMAS.fr = [{
+  'Pequeño': 'Petite',
   'Reutilizar el audio': 'Réutiliser l’audio',
   'Audio de {n}': 'Audio de {n}',
   'O reutiliza el audio de una voz': 'Ou réutilisez l’audio d’une voix',
