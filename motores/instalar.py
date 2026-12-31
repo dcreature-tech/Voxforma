@@ -59,10 +59,10 @@ def tarjeta():
 
 def aviso_tarjeta(t):
     if not t:
-        return d("No encuentro una tarjeta NVIDIA. Voxforma funciona, pero usará el procesador y será mucho más lento.", "No NVIDIA graphics card was found. Voxforma works, but it will use the processor and be much slower.")
+        return d("No encuentro una tarjeta NVIDIA. Voxforma debería funcionar, pero usará el procesador y será mucho más lento.", "No NVIDIA graphics card was found. Voxforma should work, but it will use the processor and be much slower.")
     if t[3]:
-        return d(f"La {t[0]} es antigua. Voxforma funciona, pero usará el procesador en lugar de la tarjeta y será mucho más lento. Para usar la tarjeta hace falta una GTX 16, una RTX 20 o más nueva.",
-                 f"The {t[0]} is an older card. Voxforma works, but it will use the processor instead of the card and be much slower. To use the card you need a GTX 16, RTX 20 or newer.")
+        return d(f"La {t[0]} es antigua. Voxforma debería funcionar, pero usará el procesador en lugar de la tarjeta y será mucho más lento. Para usar la tarjeta hace falta una GTX 16, una RTX 20 o más nueva.",
+                 f"The {t[0]} is an older card. Voxforma should work, but it will use the processor instead of the card and be much slower. To use the card you need a GTX 16, RTX 20 or newer.")
     if t[2] < 528 or "RTX 50" in t[0] and t[2] < 572:
         return d("El controlador de la tarjeta es antiguo. Actualízalo en nvidia.com antes de usar Voxforma.", "The graphics card driver is old. Update it at nvidia.com before using Voxforma.")
     if t[1] < 8:

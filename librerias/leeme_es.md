@@ -5,7 +5,7 @@ Une en una sola ventana lo que hacían Qwen3-TTS, Applio (RVC) y Ultimate Vocal 
 
 ## Instalar
 
-Hace falta Windows 10 u 11 de 64 bits, una tarjeta gráfica **NVIDIA** GTX 16, RTX 20 o más nueva (mejor con 8 GB o más), unos 20 GB libres (menos si no instalas todo) e internet solo para instalar. Con una tarjeta más antigua, o sin NVIDIA, también funciona, pero usa el procesador y es mucho más lento.
+Hace falta Windows 10 u 11 de 64 bits, una tarjeta gráfica **NVIDIA** GTX 16, RTX 20 o más nueva (mejor con 8 GB o más), unos 20 GB libres (menos si no instalas todo) e internet solo para instalar. Con una tarjeta más antigua, o sin NVIDIA, usa el procesador: debería funcionar, pero será mucho más lento.
 
 1. Descarga el `.zip` de Voxforma (botón verde **Code** y luego **Download ZIP**) y descomprímelo entero.
 2. Abre **Instalar - Install.bat**. Si Windows avisa de que no conoce el programa, pulsa **Más información** y **Ejecutar de todas formas**.

@@ -24,7 +24,7 @@ Settings has the language (Spanish, English, Portuguese, French, German, Italian
 | | |
 |---|---|
 | **System** | 64-bit Windows 10 or 11 |
-| **Graphics card** | NVIDIA GTX 16, RTX 20 or newer, ideally with 8 GB of memory or more, with an up-to-date driver. With a GTX 10 or older, or without an NVIDIA card, it also works, but it uses the processor and is much slower: on a PC with a GTX 1060, a 4-second clip took just over a minute and training on 4 minutes of audio took about 4 hours |
+| **Graphics card** | NVIDIA GTX 16, RTX 20 or newer, ideally with 8 GB of memory or more, with an up-to-date driver. It also runs with 6 GB, but slower: on a GTX 1660 Super, a 4-second clip took just over a minute. With a GTX 10 or older, or without an NVIDIA card, it uses the processor: it should work, but much slower |
 | **Free space** | About 20 GB during installation with everything. You can choose which features to install: without Create and Clone, about 12 GB is enough |
 | **Internet** | Only to install: it downloads about 14 GB |
 | **Browser** | Edge (included with Windows) or Chrome, to show the window |
@@ -82,7 +82,7 @@ Full guide: [librerias/guia_en.md](librerias/guia_en.md).
 
 - **Windows does not let you open the installer:** it is not signed. Click **More info** and **Run anyway**.
 - **Freeing up space:** in Settings, “Installed features”, remove the ones you do not use. Their models are deleted and their tab disappears; your voices and audio stay. **Add** brings them back at any time.
-- **“Is an older card”:** your card is older than the GTX 16 and RTX 20 series, and PyTorch no longer supports it. Voxforma works, but it uses the processor instead and is much slower.
+- **“Is an older card”:** your card is older than the GTX 16 and RTX 20 series, and PyTorch no longer supports it. Voxforma uses the processor instead: it should work, but much slower.
 - **An RVC voice asks to download a file:** a few voices were trained with a different model (378 MB). It is downloaded only the first time you use one of them.
 - **The download is interrupted:** open **Instalar - Install.bat** again. It continues where it left off.
 - **“No NVIDIA graphics card was found”:** install the driver from nvidia.com and try again.

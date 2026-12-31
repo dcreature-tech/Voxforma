@@ -24,7 +24,7 @@ En Ajustes están el idioma (español, inglés, portugués, francés, alemán, i
 | | |
 |---|---|
 | **Sistema** | Windows 10 u 11 de 64 bits |
-| **Tarjeta gráfica** | NVIDIA GTX 16, RTX 20 o más nueva, mejor con 8 GB de memoria o más, con el controlador actualizado. Con una GTX 10 o anterior, o sin tarjeta NVIDIA, también funciona, pero usa el procesador y es mucho más lento: en una PC con una GTX 1060, un audio de 4 segundos tardó algo más de un minuto y entrenar con 4 minutos de audio, unas 4 horas |
+| **Tarjeta gráfica** | NVIDIA GTX 16, RTX 20 o más nueva, mejor con 8 GB de memoria o más, con el controlador actualizado. Con 6 GB también va, pero más lento: en una GTX 1660 Super, un audio de 4 segundos tardó algo más de un minuto. Con una GTX 10 o anterior, o sin tarjeta NVIDIA, usa el procesador: debería funcionar, pero será mucho más lento |
 | **Espacio libre** | Unos 20 GB durante la instalación con todo. Puedes elegir qué funciones instalar: sin Inventar ni Clonar bastan unos 12 GB |
 | **Internet** | Solo para instalar: baja unos 14 GB |
 | **Navegador** | Edge (ya viene con Windows) o Chrome, para mostrar la ventana |
@@ -82,7 +82,7 @@ Guía completa: [librerias/guia_es.md](librerias/guia_es.md).
 
 - **Windows no deja abrir el instalador:** no está firmado. Pulsa **Más información** y **Ejecutar de todas formas**.
 - **Liberar espacio:** en Ajustes, «Funciones instaladas», quita las que no uses. Se borran sus modelos y desaparece su pestaña; tus voces y audios se quedan. Con **Añadir** vuelven cuando quieras.
-- **«Es antigua»:** tu tarjeta es anterior a las GTX 16 y RTX 20, y PyTorch ya no la admite. Voxforma funciona, pero usa el procesador en su lugar y es mucho más lento.
+- **«Es antigua»:** tu tarjeta es anterior a las GTX 16 y RTX 20, y PyTorch ya no la admite. Voxforma usa el procesador en su lugar: debería funcionar, pero será mucho más lento.
 - **Una voz RVC pide descargar un archivo:** unas pocas voces se entrenaron con otro modelo (378 MB). Se baja solo la primera vez que usas una de ellas.
 - **La descarga se corta:** abre otra vez **Instalar - Install.bat**. Sigue donde iba.
 - **«No encuentro una tarjeta NVIDIA»:** instala el controlador desde nvidia.com y vuelve a intentarlo.
