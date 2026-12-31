@@ -8,6 +8,7 @@ SR = 44100
 FRECUENCIAS = np.array([500, 700, 1000, 1400, 2000, 2800, 4000, 5600, 8000, 11000, 16000], float)
 SUBE = np.array([0, 2, 4, 5, 6, 7, 7, 7, 6, 4, 0], float)        # lo maximo que se corrige en cada una: mas arriba RVC deja ruido
 TECHO = 0.98
+VOZ_BASE = 6.0        # dB que se suben a la voz convertida en una cancion; en el selector de volumen eso es el 0
 
 
 def _pesar(x):
@@ -86,11 +87,7 @@ def limitar(x):
     return np.clip(x * g[:, None], -TECHO, TECHO).astype(np.float32)
 
 
-def juntar(voz, musica, db=0.0, objetivo=None):
-    """La cancion, con la voz subida o bajada «db». Con «objetivo» (LUFS de la original) suena igual de fuerte que ella."""
+def juntar(voz, musica, db=0.0, nivel=1.0):
+    """La cancion, con la voz subida o bajada «db». La musica no cambia de volumen: si un pico se pasa, se baja solo ese instante."""
     n = min(len(voz), len(musica))
-    x = voz[:n] * np.float32(10 ** (db / 20)) + musica[:n]
-    suena = sonoridad(x) if objetivo is not None else None
-    if suena is not None:
-        x = x * np.float32(10 ** (np.clip(objetivo - suena, -12, 12) / 20))
-    return limitar(x)
+    return limitar((voz[:n] * np.float32(10 ** (db / 20)) + musica[:n]) * np.float32(nivel))

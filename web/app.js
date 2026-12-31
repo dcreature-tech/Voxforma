@@ -115,6 +115,51 @@ function modo(m, quedarse) {
   $('#pregunta-applio').textContent = m === 'convertir' ? T('¿A qué voz?') : T('¿Cambiarla por una de tus voces?');
   pintarApplio(); pintarMusica(); pintarEntreno(); pintarCinta(); if (m === 'clonar') pintarCorte();
 }
+/* ayudas: al dejar el cursor encima, o al llegar con el teclado, sale una ventanita que dice para que sirve */
+const AYUDAS = {
+  'label:has(> #idioma)': 'El idioma en que está escrito el texto. Si no coincide, la voz lo lee con mal acento.',
+  'label:has(> #ini)': 'Dónde empieza el trozo que se copia. También puedes arrastrar los bordes en la onda.',
+  'label:has(> #fin)': 'Dónde termina el trozo que se copia. También puedes arrastrar los bordes en la onda.',
+  '#caja-modelo': 'Cada modelo separa de forma un poco distinta. Si con uno queda música en la voz, prueba con el otro.',
+  'label:has([name=calidad][value=rapida])': 'Da menos vueltas a tus audios. Sirve para saber pronto si el audio vale la pena.',
+  'label:has([name=calidad][value=normal])': 'El equilibrio entre tiempo y parecido. Es lo que conviene casi siempre.',
+  'label:has([name=calidad][value=maxima])': 'Da más vueltas y tarda más. Se aprovecha con audio limpio y de más de 10 minutos.',
+  '#oir-muestra': 'Pone una frase dicha con la voz tal como está ahora. El entrenamiento no se para.',
+  '#terminar': 'Deja de entrenar y guarda la voz como está en este momento.',
+  'label:has([name=ajuste][value=igual])': 'La voz nueva canta o habla a la misma altura que la original.',
+  'label:has([name=ajuste][value=grave])': 'Hace la voz más grave. Úsalo si la original es aguda, de mujer por ejemplo, y la elegida es grave.',
+  'label:has([name=ajuste][value=aguda])': 'Hace la voz más aguda. Úsalo si la original es grave, de hombre por ejemplo, y la elegida es aguda.',
+  '#caja-semitonos': 'Mueve la altura paso a paso. Cada paso es una tecla del piano, y 12 son una octava. Hacia la derecha, más aguda.',
+  'label:has([name=formantes][value=\'1\'])': 'Hace que la voz suene más femenina, con las mismas notas.',
+  'label:has([name=formantes][value=\'-1\'])': 'Hace que la voz suene más masculina, con las mismas notas.',
+  '#caja-fuerza .deslizador': 'Cuánto se nota el cambio hacia mujer o hombre. Alrededor del 40 % suena natural.',
+  '.deslizador:has(#parecido)': 'Cuánto se imita el timbre y el acento de la voz elegida. Más alto se parece más, pero puede sonar metálico o con fallos.',
+  '.deslizador:has(#proteccion)': 'Cambia un poco los sonidos sin nota, como la s, la f o la respiración. Bájala si salen raros o cortados. El efecto es muy pequeño: lo normal es no notarlo.',
+  '.deslizador:has(#volumen)': 'Al 100 % la voz sale pareja, sin grandes cambios de volumen. Más bajo sigue mejor los susurros y los gritos del original.',
+  'label:has(> #metodo)': 'Cómo se averigua la nota de cada momento. Si la voz se quiebra o desafina en algún punto, prueba con otra.',
+  'label:has(> #limpiar)': 'Quita el soplido de fondo de la voz ya cambiada. Márcalo solo si lo oyes, porque puede apagar un poco la voz.',
+  'label:has(> #dividir)': 'Corta el audio en los silencios y cambia cada trozo por separado. Ayuda en grabaciones largas; en canciones no hace falta.',
+  'label:has(> #autotune)': 'Lleva cada nota a la más cercana del piano, como el Auto-Tune. En una voz hablada suena a robot.'
+};
+const pista = (e, texto) => { e.dataset.pista = texto; return e; };
+for (const [donde, texto] of Object.entries(AYUDAS)) { const e = $(donde); if (e) pista(e, texto); }
+const globo = $('#globo'); let espera = 0, deQuien = null;
+function quitarGlobo() { clearTimeout(espera); if (!deQuien) return; deQuien = null; if (globo.matches(':popover-open')) globo.hidePopover(); }
+function ponerGlobo(e, tarda) {
+  if (e === deQuien) return; quitarGlobo(); deQuien = e;
+  espera = setTimeout(() => {
+    if (!e.isConnected) return; globo.textContent = T(e.dataset.pista); globo.showPopover();
+    const r = e.getBoundingClientRect(), g = globo.getBoundingClientRect(), abajo = r.bottom + 8;
+    globo.style.left = Math.max(8, Math.min(r.left, innerWidth - g.width - 8)) + 'px';
+    globo.style.top = (abajo + g.height < innerHeight - 8 ? abajo : Math.max(8, r.top - g.height - 8)) + 'px';
+  }, tarda);
+}
+document.addEventListener('pointerover', ev => { if (ev.pointerType === 'touch') return; const e = ev.target.closest('[data-pista]'); e ? ponerGlobo(e, 400) : quitarGlobo(); });
+document.addEventListener('focusin', ev => { const e = ev.target.matches(':focus-visible') && ev.target.closest('[data-pista]'); e ? ponerGlobo(e, 100) : quitarGlobo(); });
+for (const t of ['pointerdown', 'wheel', 'scroll']) document.addEventListener(t, quitarGlobo, {capture: true, passive: true});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') quitarGlobo(); });
+document.documentElement.addEventListener('pointerleave', quitarGlobo);
+
 /* funciones: las que se quitaron en Ajustes no salen en ningun sitio */
 const TODAS = ['inventar', 'clonar', 'convertir', 'separar', 'entrenar'], hay = f => est.funciones.includes(f);
 function ponerFunciones(lista) {
@@ -468,8 +513,8 @@ function tarjetaPistas(r) {
   r.vistas = r.pistas.map(p => ({...p, id: r.id, rosa: /^(Música|Batería|Bajo|Resto|Guitarra|Piano|Solo)/.test(p.nombre)}));
   return el('article', {className: 'res' + (est.nuevos.includes(r.id) ? ' nuevo' : '')}, el('h3', {textContent: r.titulo}), el('p', {className: 'que', textContent: conTiempo(T('Separado: {n}', {n: T(r.tarea).toLowerCase()}), r)}),
     ...r.vistas.map(v => { const acc = el('div', {className: 'acc'}, ...descargas(v));
-      if (!v.rosa && hay('convertir')) acc.append(enlace(T('Cambiar la voz'), intentar(() => usarEn('convertir', r.id, v.n))));
-      if (!v.rosa && hay('clonar')) acc.append(enlace(T('Clonar'), intentar(() => usarEn('clonar', r.id, v.n))));
+      if (!v.rosa && hay('convertir')) acc.append(pista(enlace(T('Cambiar la voz'), intentar(() => usarEn('convertir', r.id, v.n))), 'Lleva esta pista a Convertir para ponerle otra voz.'));
+      if (!v.rosa && hay('clonar')) acc.append(pista(enlace(T('Clonar'), intentar(() => usarEn('clonar', r.id, v.n))), 'Lleva esta pista a Clonar para que esa voz diga lo que escribas.'));
       acc.append(enlace(textoCortar(v.edicion && v.edicion.cortes), () => cortarPista(r, v)));
       return el('div', {className: 'pista'}, el('h4', {textContent: T(v.nombre)}), reproductor(v), acc); }),
     el('div', {className: 'acc pista'}, borrador(r)));
@@ -484,10 +529,11 @@ function tarjetaCancion(r) {
       s.onchange = intentar(async () => {
         if (est.sonando === claveRes(v)) { audio.pause(); audio.removeAttribute('src'); audio.load(); est.sonando = null; }
         s.disabled = true; try { Object.assign(v, await api('remezclar', {json: {resultado: r.id, volumen: +s.value}})); v.v = Date.now(); r.volumen_voz = +s.value; ondas(); } finally { s.disabled = false; } });
-      a.append(el('label', {className: 'volumen'}, T('Volumen de la voz'), s, o));
+      a.append(pista(el('label', {className: 'volumen'}, T('Volumen de la voz'), s, o), 'Sube o baja solo la voz. La música se queda igual.'));
     }
     a.append(el('div', {className: 'acc'}, ...descargas(v))); return a; };
   const otra = enlace(T('Probar otra voz'), () => { est.conv = {resultado: r.id, nombre: r.titulo.slice(0, 60), segundos: r.pistas[0].segundos, url: urlRes(r.vistas[0])}; $('#musica').checked = true; pintarConv(); modo('convertir'); });
+  pista(otra, 'Vuelve a hacer este audio con otra voz de tu lista. Este se conserva.');
   return el('article', {className: 'res' + (est.nuevos.includes(r.id) ? ' nuevo' : '')}, el('h3', {textContent: r.titulo}), el('p', {className: 'que', textContent: conTiempo(T('Canción con la voz de {n}', {n: r.applio_nombre}), r)}),
     ...r.vistas.map(caja), el('div', {className: 'acc pista'}, ...hay('convertir') ? [otra] : [], borrador(r)));
 }
@@ -499,13 +545,13 @@ function tarjeta(r) {
   if (r.previo) { const b = enlace(est.previo[r.id] ? T('Oír con {n}', {n: r.applio_nombre}) : T('Oír sin cambiar'), () => {
     est.previo[r.id] = !est.previo[r.id]; b.textContent = est.previo[r.id] ? T('Oír con {n}', {n: r.applio_nombre}) : T('Oír sin cambiar'); audio.pause(); est.sonando = null; sonar(claveRes(r), urlRes(r)); }); acc.append(b); }
   acc.append(...descargas(r));
-  if (r.tipo === 'inventar' && hay('clonar')) acc.append(enlace(T('Guardar esta voz'), e => {
+  if (r.tipo === 'inventar' && hay('clonar')) acc.append(pista(enlace(T('Guardar esta voz'), e => {
     if (nodo.querySelector('.guardar')) return;
     const campo = el('input', {placeholder: T('Nombre de la voz'), maxLength: 60}); campo.setAttribute('aria-label', T('Nombre de la voz'));
     const f = el('form', {className: 'guardar', onsubmit: intentar(async ev => { ev.preventDefault(); const v = await api('voces', {json: {resultado: r.id, nombre: campo.value}});
       await cargarVoces(); f.replaceChildren(el('span', {textContent: T('Voz guardada. ')}), el('button', {type: 'button', className: 'suave', textContent: T('Usarla en Clonar'), onclick: () => { est.guardada = null; elegirGuardada(est.guardadas.find(g => g.id === v.id)); modo('clonar'); $('#texto').focus(); }})); })},
       campo, el('button', {className: 'suave', textContent: T('Guardar voz')}));
-    nodo.append(f); campo.focus(); }));
+    nodo.append(f); campo.focus(); }), 'Guarda esta voz inventada para usarla en Clonar con otros textos.'));
   if (hay('convertir')) acc.append(enlace(r.applio_nombre ? T('Probar otra voz') : T('Cambiar la voz'), () => {
     est.conv = {resultado: r.id, nombre: r.titulo.slice(0, 60), segundos: r.segundos, url: `/api/resultados/${r.id}/audio${r.previo ? '?previo=1' : ''}`}; pintarConv(); modo('convertir'); $('.cuerpo').scrollTop = 0; scrollTo({top: 0}); }));
   acc.append(borrador(r)); return nodo;

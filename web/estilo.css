@@ -136,6 +136,7 @@ input[type=text]{width:100%;max-width:420px;background:var(--hondo);border:1px s
 .tono input{position:absolute;opacity:0}
 .tono input:checked+span{background:var(--texto);color:var(--hondo);border-color:var(--texto)}
 .tono input:focus-visible+span{outline:3px solid var(--mango-t);outline-offset:2px}
+#globo{position:fixed;inset:auto;margin:0;max-width:340px;padding:10px 14px;background:var(--panel);color:var(--texto);border:1px solid var(--borde);border-radius:8px;font-size:15px;line-height:1.45;box-shadow:0 6px 24px #0007;pointer-events:none}
 .deslizador{display:grid;grid-template-columns:210px 1fr 118px;gap:14px;align-items:center;margin-top:14px}
 .deslizador output{color:var(--tenue)}
 input[type=range]{accent-color:var(--acento,var(--rosa));width:100%}

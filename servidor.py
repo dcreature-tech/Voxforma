@@ -7,7 +7,7 @@ from pathlib import Path
 from motores import formantes
 from motores.funciones import FUNCIONES, borrar_sobrantes, descarga_de, guardar_quitadas, instaladas, libera, pendiente, quitadas, tarjeta_antigua
 from motores.idioma import idioma_sistema
-from motores.mezcla import igualar_voz, juntar, sonoridad
+from motores.mezcla import VOZ_BASE, igualar_voz, juntar, sonoridad
 
 BASE = Path(__file__).resolve().parent
 os.makedirs(BASE / "registro", exist_ok=True)
@@ -747,9 +747,9 @@ def encajar_voz(nueva, original):
     return igualar_voz(nueva * canta[:, None], original, activo)
 
 
-def mezclar(voz, musica, destino, db=0.0, objetivo=None):
-    """«objetivo»: lo fuerte que suena la original (LUFS). La mezcla queda igual, este como este el volumen de la voz."""
-    x = juntar(leer_estereo(voz), leer_estereo(musica), db, objetivo)
+def mezclar(voz, musica, destino, db=0.0, nivel=1.0):
+    """«nivel» devuelve a la musica el volumen que tenia en la cancion original."""
+    x = juntar(leer_estereo(voz), leer_estereo(musica), db, nivel)
     tmp = TEMP / f"{nuevo_id()}.wav"
     sf.write(str(tmp), x, 44100)
     for intento in range(12):       # Windows no deja reemplazarlo mientras el reproductor lo lee
@@ -785,19 +785,22 @@ def ejecutar_cancion(t):
     etapa("Mezclando con la música")
     ffmpeg(carpeta / "convertida.wav", carpeta / "convertida44.wav", "-ac", "2", "-ar", "44100", "-c:a", "pcm_f32le")
     cantada, b = leer_estereo(voz), leer_estereo(musica) * ganancia
-    a = encajar_voz(leer_estereo(carpeta / "convertida44.wav"), cantada)
+    a = encajar_voz(leer_estereo(carpeta / "convertida44.wav"), cantada) * np.float32(10 ** (VOZ_BASE / 20))
+    separada = sonoridad(cantada[:len(b)] + b[:len(cantada)])
     objetivo = t.get("sonoridad")       # al probar otra voz se conserva la de la cancion que se subio
     if objetivo is None:
         objetivo = sonoridad(leer_estereo(t["entrada"]) if t.get("entrada") and not t.get("rehacer") and not t.get("separadas") else cantada[:len(b)] + b[:len(cantada)])
+    falta = objetivo - separada if None not in (objetivo, separada) else 0       # separar puede bajar un poco toda la cancion
     escala = max(1.0, float(np.abs(a).max()), float(np.abs(b).max()))
+    nivel = escala * 10 ** (min(6, max(-6, falta)) / 20)
     nombre = t["voz"]["nombre"]
     d = {"id": id_, "tipo": "cancion", "titulo": t["titulo"], "creado": time.time(), "applio": t["applio"], "applio_nombre": nombre, "volumen_voz": 0,
-         "coros": bool(t.get("coros")), "escala": escala, "sonoridad": objetivo, "pistas": []}
+         "coros": bool(t.get("coros")), "escala": escala, "sonoridad": objetivo, "nivel": nivel, "pistas": []}
     resto = "Música y coros" if t.get("coros") else "Música"
     destinos = [nombre_archivo(t["titulo"], s) for s in (f"{nombre} con música", f"{nombre} solo voz", resto)]
     sf.write(str(destinos[1]), a / escala, 44100)
     sf.write(str(destinos[2]), b / escala, 44100)
-    mezclar(destinos[1], destinos[2], destinos[0], 0, objetivo)
+    mezclar(destinos[1], destinos[2], destinos[0], 0, nivel)
     shutil.copyfile(voz, DATOS / f"{id_}_previo.wav")
     for etiqueta, r in zip(("Canción completa", f"Voz de {nombre}", resto), destinos):
         seg, picos = medir(r)
@@ -1547,11 +1550,7 @@ def remezclar(p: dict):
         raise Problema("Ese audio no tiene música para mezclar.")
     db = min(12.0, max(-12.0, float(p.get("volumen") or 0)))
     destino = SALIDAS / d["pistas"][0]["archivo"]
-    previa = DATOS / f"{d['id']}_previo.wav"
-    if "sonoridad" not in d and previa.is_file():       # canciones hechas antes de guardar este dato
-        a, b = leer_estereo(previa), leer_estereo(archivo_de(d, 2)) * d.get("escala", 1)
-        d["sonoridad"] = sonoridad(a[:len(b)] + b[:len(a)])
-    mezclar(archivo_de(d, 1), archivo_de(d, 2), destino, db, d.get("sonoridad"))
+    mezclar(archivo_de(d, 1), archivo_de(d, 2), destino, db, d.get("nivel", d.get("escala", 1)))       # las canciones de antes no llevan nivel
     d["volumen_voz"] = db
     d["pistas"][0]["segundos"], d["pistas"][0]["picos"] = medir(destino)
     guardar_json(ficha, d)
