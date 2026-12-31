@@ -17,7 +17,7 @@ Crea, copia, cambia, separa y entrena voces en tu propia PC con Windows. Una sol
 | **Entrenar** | Crea una voz RVC nueva con audios de una persona. Antes los limpia solo: quita música, eco y ruido si los hay, recorta silencios y aparta a otras personas que hablen. Se puede escuchar cada voz encontrada, elegir y cortar a mano lo que sobre. |
 
 En Inventar y Clonar, el resultado se puede pasar además por una voz RVC. Todos los audios aparecen en «Tus audios», con descarga en WAV o MP3, una línea de tiempo para saltar a cualquier punto y lo que tardó cada uno en hacerse.
-En Ajustes están el idioma (español, inglés, portugués, francés, alemán, italiano, indonesio, ruso o hindi), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
+En Ajustes están el idioma (español, inglés, portugués, francés, alemán, italiano, indonesio, ruso o hindi), 19 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
 
 ## Qué necesitas
 

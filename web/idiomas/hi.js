@@ -96,7 +96,6 @@ IDIOMAS.hi = [{
   'Dejar los coros como están': 'कोरस को वैसा ही रहने दें',
   'Solo cambia la voz principal; los coros suenan como en la canción original.': 'सिर्फ़ मुख्य आवाज़ बदलती है; कोरस मूल गाने जैसा रहता है।',
   'Cambian la voz principal y los coros. Sirve para duetos, pero los coros pueden sonar mal.': 'मुख्य आवाज़ और कोरस दोनों बदलते हैं। युगल गीतों के लिए ठीक है, पर कोरस खराब सुनाई दे सकता है।',
-  'Dinámico': 'डायनामिक',
   'Miaupuchino': 'Catppuccin',
   'Manzana verde': 'हरा सेब',
   'Lavanda': 'लैवेंडर',

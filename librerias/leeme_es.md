@@ -24,7 +24,7 @@ Al terminar queda un acceso directo en el escritorio. Para poner una versión nu
 | **Entrenar** | Crea una voz RVC nueva con audios de una persona. Antes los limpia solo: quita música, eco y ruido si los hay, recorta silencios y aparta a otras personas que hablen. Se puede escuchar cada voz encontrada, elegir y cortar a mano lo que sobre. |
 
 En Inventar y Clonar, el resultado se puede pasar además por una voz RVC. Todos los audios aparecen en «Tus audios», con descarga en WAV o MP3, una línea de tiempo para saltar a cualquier punto y lo que tardó cada uno en hacerse.
-En Ajustes están el idioma (español, inglés, portugués, francés, alemán, italiano, indonesio, ruso o hindi), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas (se pueden quitar para liberar espacio y volver a añadir ahí mismo), cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
+En Ajustes están el idioma (español, inglés, portugués, francés, alemán, italiano, indonesio, ruso o hindi), 19 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas (se pueden quitar para liberar espacio y volver a añadir ahí mismo), cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
 
 **Límites:** no cambia la voz en vivo, no separa a dos personas que hablan a la vez y los textos hablados salen en español, inglés, portugués, francés, italiano, alemán, japonés, coreano, chino y ruso. Está pensado para tarjetas NVIDIA de 8 GB.
 

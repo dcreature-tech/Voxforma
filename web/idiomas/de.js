@@ -96,7 +96,6 @@ IDIOMAS.de = [{
   'Dejar los coros como están': 'Den Chor so lassen',
   'Solo cambia la voz principal; los coros suenan como en la canción original.': 'Nur die Hauptstimme ändert sich; der Chor klingt wie im Originallied.',
   'Cambian la voz principal y los coros. Sirve para duetos, pero los coros pueden sonar mal.': 'Hauptstimme und Chor ändern sich. Gut für Duette, aber der Chor kann schlecht klingen.',
-  'Dinámico': 'Dynamisch',
   'Miaupuchino': 'Catppuccin',
   'Manzana verde': 'Grüner Apfel',
   'Lavanda': 'Lavendel',

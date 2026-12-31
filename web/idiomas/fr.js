@@ -96,7 +96,6 @@ IDIOMAS.fr = [{
   'Dejar los coros como están': 'Laisser les chœurs tels quels',
   'Solo cambia la voz principal; los coros suenan como en la canción original.': 'Seule la voix principale change ; les chœurs restent comme dans la chanson d’origine.',
   'Cambian la voz principal y los coros. Sirve para duetos, pero los coros pueden sonar mal.': 'La voix principale et les chœurs changent. Utile pour les duos, mais les chœurs peuvent mal sonner.',
-  'Dinámico': 'Dynamique',
   'Miaupuchino': 'Catppuccin',
   'Manzana verde': 'Pomme verte',
   'Lavanda': 'Lavande',

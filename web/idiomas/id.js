@@ -96,7 +96,6 @@ IDIOMAS.id = [{
   'Dejar los coros como están': 'Biarkan vokal latar apa adanya',
   'Solo cambia la voz principal; los coros suenan como en la canción original.': 'Hanya vokal utama yang berubah; vokal latar terdengar seperti di lagu asli.',
   'Cambian la voz principal y los coros. Sirve para duetos, pero los coros pueden sonar mal.': 'Vokal utama dan vokal latar berubah. Berguna untuk duet, tetapi vokal latar bisa terdengar jelek.',
-  'Dinámico': 'Dinamis',
   'Miaupuchino': 'Catppuccin',
   'Manzana verde': 'Apel hijau',
   'Lavanda': 'Lavender',

@@ -17,7 +17,7 @@ Create, copy, change, separate and train voices on your own Windows PC. One wind
 | **Train** | Builds a new RVC voice from someone's recordings. It cleans them first by itself: removes music, echo and noise if there are any, trims silences and sets aside other people speaking. You can play each voice it found, choose, and cut out by hand whatever does not belong. |
 
 In Create and Clone, the result can also be passed through an RVC voice. All audio appears in “Your audio”, with WAV or MP3 download, a timeline to jump anywhere, and how long each one took to make.
-Settings has the language (Spanish, English, Portuguese, French, German, Italian, Indonesian, Russian or Hindi), 20 themes, a pure black background, text size, how it opens, the sound notice, which features are installed (remove them to free up space, add them back later), when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
+Settings has the language (Spanish, English, Portuguese, French, German, Italian, Indonesian, Russian or Hindi), 19 themes, a pure black background, text size, how it opens, the sound notice, which features are installed (remove them to free up space, add them back later), when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
 
 ## What you need
 

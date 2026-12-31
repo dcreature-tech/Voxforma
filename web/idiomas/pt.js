@@ -96,7 +96,6 @@ IDIOMAS.pt = [{
   'Dejar los coros como están': 'Deixar os coros como estão',
   'Solo cambia la voz principal; los coros suenan como en la canción original.': 'Só muda a voz principal; os coros soam como na canção original.',
   'Cambian la voz principal y los coros. Sirve para duetos, pero los coros pueden sonar mal.': 'Mudam a voz principal e os coros. Serve para duetos, mas os coros podem soar mal.',
-  'Dinámico': 'Dinâmico',
   'Miaupuchino': 'Catppuccin',
   'Manzana verde': 'Maçã verde',
   'Lavanda': 'Lavanda',

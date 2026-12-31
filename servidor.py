@@ -28,7 +28,7 @@ DIRECCION = f"http://127.0.0.1:{PUERTO}"
 
 
 # ---------------------------------------------------------------- ajustes de la persona
-OPCIONES = {"idioma": IDIOMAS_VENTANA, "tema": ("oscuro", "claro", "sistema", "oceano", "ciruela", "original", "dinamico", "miaupuchino", "manzana", "lavanda", "crepusculo",
+OPCIONES = {"idioma": IDIOMAS_VENTANA, "tema": ("oscuro", "claro", "sistema", "oceano", "ciruela", "original", "miaupuchino", "manzana", "lavanda", "crepusculo",
             "norteno", "daiquiri", "tako", "turquesa", "marea", "yinyang", "yotsuba", "tokyo", "monocromo"), "negro": (False, True), "texto": (1, 1.15, 1.3),
             "ventana": ("maximizada", "normal"), "sonido": (False, True), "soltar": (10, 2, 30), "fondo": (False, True)}      # la primera es la de fabrica
 ARCHIVO_AJUSTES = BASE / "ajustes.json"

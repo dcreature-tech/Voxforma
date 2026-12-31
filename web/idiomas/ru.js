@@ -96,7 +96,6 @@ IDIOMAS.ru = [{
   'Dejar los coros como están': 'Оставить бэк-вокал как есть',
   'Solo cambia la voz principal; los coros suenan como en la canción original.': 'Меняется только основной голос; бэк-вокал звучит как в исходной песне.',
   'Cambian la voz principal y los coros. Sirve para duetos, pero los coros pueden sonar mal.': 'Меняются и основной голос, и бэк-вокал. Подходит для дуэтов, но бэк-вокал может звучать плохо.',
-  'Dinámico': 'Динамическая',
   'Miaupuchino': 'Catppuccin',
   'Manzana verde': 'Зелёное яблоко',
   'Lavanda': 'Лаванда',
