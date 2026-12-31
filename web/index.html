@@ -218,7 +218,7 @@ ponerTema();
       <label><input type="radio" name="c-idioma" value="es"><span lang="es" translate="no">Español</span></label>
       <label><input type="radio" name="c-idioma" value="en"><span lang="en" translate="no">English</span></label></fieldset>
     <div><p class="campo" id="t-temas">Tema</p>
-      <button type="button" id="abrir-temas" aria-expanded="false" aria-controls="temas"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="despliega" id="abrir-temas" aria-expanded="false" aria-controls="temas"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div id="temas" hidden role="radiogroup" aria-labelledby="t-temas">
         <button type="button" data-tema-op="oscuro"><i data-tema="oscuro"></i><span>Oscuro</span></button>
         <button type="button" data-tema-op="claro"><i data-tema="claro"></i><span>Claro</span></button>
@@ -260,9 +260,10 @@ ponerTema();
       <label class="casilla"><input type="checkbox" id="c-fondo"> Tener Voxforma siempre listo</label>
       <p class="ayuda">Arranca con Windows sin abrir la ventana, para responder al momento desde la terminal o cuando se lo pidas a un asistente de IA. La tarjeta gráfica queda libre hasta que haga algo.</p></div>
     <div><p class="campo" id="t-funciones">Funciones instaladas</p>
-      <ul id="funciones" aria-labelledby="t-funciones"></ul>
+      <button type="button" class="despliega" id="abrir-funciones" aria-expanded="false" aria-controls="caja-funciones"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="caja-funciones" hidden><ul id="funciones" aria-labelledby="t-funciones"></ul>
       <p class="ayuda" id="dice-funciones" role="status"></p>
-      <p class="ayuda">Quita las que no uses para liberar espacio. Tus voces y audios no se borran, y puedes volver a añadirlas aquí mismo. Algunas comparten archivos, así que cuentan solo cuando quitas la última que los usa.</p></div>
+      <p class="ayuda">Quita las que no uses para liberar espacio. Tus voces y audios no se borran, y puedes volver a añadirlas aquí mismo. Algunas comparten archivos, así que cuentan solo cuando quitas la última que los usa.</p></div></div>
     <div><p class="campo">Carpetas</p>
       <div class="linea"><button type="button" class="suave" id="c-audios">Abrir carpeta de audios</button><button type="button" class="suave" id="c-voces">Abrir carpeta de voces</button></div></div>
     <div id="caja-apoyo" hidden><p class="campo">Voxforma es gratis</p>

@@ -200,6 +200,8 @@ async function pintarFunciones() {
   pintarBarra();
 }
 function pintarBarra() {
+  const n = bajando && T(NOMBRES[bajando.funcion]);       // con el menu cerrado tambien se ve como va
+  $('#abrir-funciones span').textContent = !bajando ? est.funciones.length === TODAS.length ? T('Todas') : T('{a} de {b}', {a: est.funciones.length, b: TODAS.length}) : bajando.activa ? T('Descargando {n}, {p} %', {n, p: bajando.total ? Math.floor(bajando.hecho / bajando.total * 100) : 0}) : T('{n} quedó a medias', {n});
   const c = $('#va-descarga'); if (!c || !bajando) return; const {hecho, total} = bajando;
   c.textContent = !total ? T('Preparando la descarga…') : hecho >= total ? T('Comprobando…') : T('{a} de {b}', {a: peso(hecho), b: peso(total)}); $('#barra-descarga').style.width = (total ? hecho / total * 100 : 0) + '%';
 }
@@ -759,7 +761,7 @@ function cambiarIdioma() {
 }
 const SOLTAR = 'Suéltala antes de abrir un juego u otro programa que la use. El siguiente audio tardará un poco más en empezar.';
 const ajustar = intentar(async d => { const antes = AJUSTES.idioma; Object.assign(AJUSTES, await api('ajustes', {json: d})); aplicarAjustes(); if (antes !== AJUSTES.idioma) { await cambiarIdioma(); pintarConfig(); decirFunciones(''); await pintarFunciones(); } });
-$('#abrir-config').onclick = () => { verTemas(false); pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
+$('#abrir-config').onclick = () => { verTemas(false); verFunciones(false); pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
 if (APOYO) {
   $('#caja-apoyo').hidden = false; $('#ir-apoyo').href = APOYO; $('#ver-apoyo').textContent = APOYO.replace(/^https:\/\/(www\.)?/, '');
   $('#abrir-apoyo').onclick = () => { $('#ir-apoyo').textContent = T('Donar con {n}', {n: /paypal/.test(APOYO) ? 'PayPal' : /ko-fi/.test(APOYO) ? 'Ko-fi' : 'GitHub'}); $('#apoyo').showModal(); };
@@ -769,6 +771,8 @@ if (APOYO) {
 $('#cerrar-config').onclick = () => $('#config').close();
 $('#config').onclick = e => { if (e.target === $('#config')) $('#config').close(); };
 for (const k of ['idioma', 'texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.onchange = () => ajustar({[k]: k === 'texto' ? +i.value : i.value}));
+const verFunciones = si => { $('#caja-funciones').hidden = !si; $('#abrir-funciones').setAttribute('aria-expanded', si); };
+$('#abrir-funciones').onclick = () => { verFunciones($('#caja-funciones').hidden); if (!$('#caja-funciones').hidden) $('#caja-funciones').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); };
 const verTemas = si => { $('#temas').hidden = !si; $('#abrir-temas').setAttribute('aria-expanded', si); };
 $('#abrir-temas').onclick = () => { verTemas($('#temas').hidden); if (!$('#temas').hidden) $('#temas').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); };
 $$('[data-tema-op]').forEach(b => b.onclick = () => { ajustar({tema: b.dataset.temaOp}); verTemas(false); $('#abrir-temas').focus(); });

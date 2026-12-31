@@ -104,7 +104,7 @@ input[type=number]{width:78px}
 #lista-ent,#voces-ent{list-style:none;margin:10px 0 0;padding:0}
 #lista-ent li,#voces-ent li{display:flex;gap:14px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--linea)}
 #lista-ent span,#voces-ent span{flex:1;min-width:0;overflow-wrap:anywhere}
-#funciones{list-style:none;margin:0;padding:0}
+#funciones{list-style:none;margin:6px 0 0;padding:0}
 #funciones li{display:flex;gap:14px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--linea)}
 #funciones span{flex:1}
 #funciones small{color:var(--tenue);font-size:15px;font-variant-numeric:tabular-nums}
@@ -169,11 +169,11 @@ dialog::backdrop{background:#0009}
 .conf-cuerpo{overflow-y:auto;padding:4px 26px 26px;display:grid;gap:24px;scrollbar-color:var(--borde) transparent}
 .conf-cuerpo .campo{margin:0 0 8px}
 .conf-cuerpo .linea{margin-top:0}
-#abrir-temas{display:flex;gap:11px;align-items:center;width:100%;padding:8px 13px 8px 11px;background:none;border:1px solid var(--borde);border-radius:6px;text-align:left}
-#abrir-temas:hover{background:var(--panel)}
-#abrir-temas span{flex:1}
-#abrir-temas svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--tenue)}
-#abrir-temas[aria-expanded=true] svg{transform:rotate(180deg)}
+.despliega{display:flex;gap:11px;align-items:center;width:100%;padding:8px 13px 8px 11px;background:none;border:1px solid var(--borde);border-radius:6px;text-align:left}
+.despliega:hover{background:var(--panel)}
+.despliega span{flex:1}
+.despliega svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--tenue)}
+.despliega[aria-expanded=true] svg{transform:rotate(180deg)}
 #temas{margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 #temas button{display:flex;gap:11px;align-items:center;padding:8px 11px;background:none;border:1px solid var(--borde);border-radius:6px;text-align:left}
 #temas button:hover{background:var(--panel)}
