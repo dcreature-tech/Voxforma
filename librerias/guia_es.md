@@ -39,7 +39,7 @@ voxforma anadir-funcion clonar      (la descarga otra vez)
 - Si está ocupado, espera su turno. Con Ctrl+C se cancela.
 - `--json` da la respuesta para otros programas. El código de salida es 0 si salió bien y 1 si no.
 
-## Buzón de pedidos (para Claude, o quien solo pueda dejar archivos)
+## Buzón de pedidos (para un asistente de IA, o quien solo pueda dejar archivos)
 
 Con Voxforma encendido (ventana abierta, o «Tener Voxforma siempre listo» en Ajustes):
 

@@ -39,7 +39,7 @@ voxforma add-feature clone      (downloads it again)
 - If it is busy, it waits its turn. Ctrl+C cancels.
 - `--json` gives the answer for other programs; its field names are always in Spanish. The exit code is 0 if it went well and 1 if not.
 
-## Request box (for Claude, or anyone who can only leave files)
+## Request box (for an AI assistant, or anyone who can only leave files)
 
 With Voxforma running (window open, or “Keep Voxforma always ready” in Settings):
 
