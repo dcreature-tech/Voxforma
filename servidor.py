@@ -447,6 +447,15 @@ def guardar_json(r, d):
 
 
 # ---------------------------------------------------------------- voces RVC
+def nombre_voz(nombre, archivo):
+    """«PerlaLat400e» se lee «Perla Lat 400e». Si las epocas solo estan en el nombre del archivo, se toman de ahi."""
+    nombre = re.sub(r"_\d+s$", "", nombre)
+    epocas = re.search(r"[a-z_ ](\d+)e$", nombre, re.I) or re.search(r"[a-z_ ](\d+)e(?:_\d+s)?$", archivo, re.I)
+    if epocas and not re.search(r"\d+e\b(?!$)|\d+e_", nombre):
+        nombre = re.sub(r"[_ ]?\d+e$", "", nombre) + f" {epocas[1]}e"
+    return re.sub(r"(?<=[a-záéíóú])(?=[A-Z])", " ", nombre).replace("_", " ").strip()
+
+
 def voces_applio():
     """Cada .pth de la carpeta de voces, este suelto, en su carpeta o en una carpeta dentro de otra."""
     grupos, voces = {}, {}
@@ -463,8 +472,7 @@ def voces_applio():
         for m in sorted(modelos, key=lambda m: m.stat().st_mtime, reverse=True):
             clave = m.relative_to(VOCES_RVC).as_posix()
             nombre = m.stem if suelta else carpeta.name if len(modelos) == 1 else f"{carpeta.name} ({m.stem})"
-            nombre = re.sub(r"(_v\d)?_?\d+e(_\d+s)?$", "", nombre)
-            nombre = re.sub(r"(?<=[a-záéíóú])(?=[A-Z])", " ", nombre).replace("_", " ").strip()
+            nombre = nombre_voz(nombre, m.stem)
             propio = [i for i in indices if m.stem.lower() in i.stem.lower()]
             indice = propio[0] if propio else indices[0] if indices and not suelta else None
             voces[clave] = {"id": clave, "nombre": nombre or carpeta.name, "modelo": str(m), "indice": str(indice or "")}
@@ -542,7 +550,7 @@ def etapa(texto, hecho=None, total=None):
 
 def avance(r):
     etapa(r["texto"], r.get("hecho"), r.get("total"))
-    trabajo.update(quedan=r.get("quedan"), muestra=r.get("muestra"))
+    trabajo.update(quedan=r.get("quedan"), muestra=r.get("muestra"), epoca=r.get("epoca"), epocas=r.get("epocas"))
 
 
 def pasar_por_applio(entrada, salida, a, voz):
@@ -961,12 +969,12 @@ def ejecutar_entreno(t):
     (CARPETA_ENTRENO / "muestra.wav").unlink(missing_ok=True)
     r = entrenador.pedir("entrenar", avance, audio=str(CARPETA_ENTRENO / entreno["archivo"]), carpeta=str(carpeta), nombre=t["nombre"],
                          muestra=str(CARPETA_ENTRENO / "muestra.wav"), calidad=t["calidad"], banda=entreno["banda"])
-    destino, n = VOCES_RVC / t["nombre"], 2
+    destino, n = VOCES_RVC / r["nombre"], 2
     while destino.exists():
-        destino, n = VOCES_RVC / f"{t['nombre']} {n}", n + 1
+        destino, n = VOCES_RVC / f"{r['nombre']} {n}", n + 1
     shutil.move(carpeta, destino)
     voz = next(v for v in voces_applio().values() if Path(v["modelo"]).parent == destino)
-    entreno.update(fase="listo", id=nuevo_id(), voz=voz["id"], nombre=voz["nombre"], pasos=r["pasos"], tardo=round(time.time() - trabajo["inicio"], 1))
+    entreno.update(fase="listo", id=nuevo_id(), voz=voz["id"], nombre=voz["nombre"], pasos=r["pasos"], epoca=r["epoca"], epocas=r["epocas"], tardo=round(time.time() - trabajo["inicio"], 1))
     ESTADO_ENTRENO.unlink(missing_ok=True)
     entrenador.liberar()
 

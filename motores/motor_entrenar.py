@@ -301,14 +301,14 @@ def renombrar(pesos):
             for k, v in pesos.items()}
 
 
-def guardar_voz(pesos, h, nombre, paso, segundos, ruta):
+def guardar_voz(pesos, h, nombre, paso, epoca, segundos, ruta):
     import torch
     m, d = h["model"], h["data"]
     ficha = {"weight": renombrar({k: v.half() for k, v in pesos.items() if "enc_q" not in k}),
              "config": [d["filter_length"] // 2 + 1, 32, m["inter_channels"], m["hidden_channels"], m["filter_channels"], m["n_heads"], m["n_layers"],
                         m["kernel_size"], m["p_dropout"], m["resblock"], m["resblock_kernel_sizes"], m["resblock_dilation_sizes"], m["upsample_rates"],
                         m["upsample_initial_channel"], m["upsample_kernel_sizes"], m["spk_embed_dim"], m["gin_channels"], d["sample_rate"]],
-             "epoch": paso, "step": paso, "sr": d["sample_rate"], "f0": True, "version": "v2", "model_name": nombre, "author": "Voxforma",
+             "epoch": epoca, "step": paso, "sr": d["sample_rate"], "f0": True, "version": "v2", "model_name": nombre, "author": "Voxforma",
              "embedder_model": EXT, "speakers_id": 1, "vocoder": "HiFi-GAN", "dataset_length": f"{int(segundos // 60)}:{int(segundos % 60):02}"}
     torch.save(ficha, ruta + ".parcial")
     os.replace(ruta + ".parcial", ruta)
@@ -464,6 +464,7 @@ def _entrenar(audio, carpeta, nombre, muestra, calidad, banda, pasos, lote):
     notas = [(0, examinar())]
     mejor = None
     fuente, paso, t0, ultimo = grupos(), 0, time.time(), 0.0
+    vueltas = 0.0       # epocas: veces que ha pasado por todo el audio
     while paso < pasos:
         try:
             p, pl, g, f, s, y, sid = juntar(next(fuente))
@@ -494,11 +495,12 @@ def _entrenar(audio, carpeta, nombre, muestra, calidad, banda, pasos, lote):
             fuente = grupos()
             continue
         paso += 1
+        vueltas += lote / len(ensayo)
         if paso == 5:
             t0, p0 = time.time(), paso
         if time.time() - ultimo > 1:
             ultimo = time.time()
-            responder(tipo="etapa", texto="Entrenando", hecho=paso, total=pasos, muestra=len(notas),
+            responder(tipo="etapa", texto="Entrenando", hecho=paso, total=pasos, muestra=len(notas), epoca=int(vueltas) + 1, epocas=max(int(vueltas) + 1, round(vueltas + (pasos - paso) * lote / len(ensayo))),
                       quedan=round((time.time() - t0) / (paso - p0) * (pasos - paso) * 1.06) if paso > 15 else None)
         fin = alto.is_set()
         if paso % cada == 0 or paso == pasos or fin:
@@ -510,7 +512,7 @@ def _entrenar(audio, carpeta, nombre, muestra, calidad, banda, pasos, lote):
             # antes del 40 % la voz aun no se parece del todo, aunque el examen ya salga bien
             if fin or paso >= pasos * 0.4 or mejor is None:
                 if mejor is None or mejor[1] < pasos * 0.4 or nota <= mejor[0] * 1.003:
-                    mejor = (nota, paso, copia())
+                    mejor = (nota, paso, copia(), max(1, round(vueltas)))
             # si lleva una cuarta parte sin mejorar, seguir solo empeoraria la voz
             if fin or (paso >= pasos * 0.65 and paso - mejor[1] >= pasos * 0.25):
                 break
@@ -518,9 +520,10 @@ def _entrenar(audio, carpeta, nombre, muestra, calidad, banda, pasos, lote):
     # --- guardar
     responder(tipo="etapa", texto="Guardando la voz")
     os.makedirs(carpeta, exist_ok=True)
+    nombre = f"{nombre}_{mejor[3]}e"        # como Applio: el nombre lleva las epocas de lo que se guarda
     G.load_state_dict(mejor[2])
     examinar()
-    guardar_voz(mejor[2], h, nombre, mejor[1], segundos, os.path.join(carpeta, f"{nombre}.pth"))
+    guardar_voz(mejor[2], h, nombre, mejor[1], mejor[3], segundos, os.path.join(carpeta, f"{nombre}.pth"))
     rasgos = np.concatenate([c["p"][::2].numpy() for c in datos]).astype("float32")
     np.random.shuffle(rasgos)
     n = max(1, min(int(16 * math.sqrt(len(rasgos))), len(rasgos) // 39))
@@ -529,11 +532,11 @@ def _entrenar(audio, carpeta, nombre, muestra, calidad, banda, pasos, lote):
     ind.train(rasgos)
     ind.add(rasgos)
     faiss.write_index(ind, os.path.join(carpeta, f"{nombre}.index"))
-    json.dump({"tono": round(tono, 1), "segundos": round(segundos, 1), "pasos": paso, "mejor": mejor[1], "examenes": notas, "sr": sr, "lote": lote},
+    json.dump({"tono": round(tono, 1), "segundos": round(segundos, 1), "pasos": paso, "mejor": mejor[1], "epocas": max(1, round(vueltas)), "mejor_epoca": mejor[3], "examenes": notas, "sr": sr, "lote": lote},
               open(os.path.join(carpeta, "entrenamiento.json"), "w"))
     G = D = og = od = None
     liberar()
-    return {"tono": tono, "segundos": segundos, "paso": mejor[1], "pasos": paso, "examenes": notas}
+    return {"tono": tono, "segundos": segundos, "nombre": nombre, "paso": mejor[1], "pasos": paso, "epoca": mejor[3], "epocas": max(1, round(vueltas)), "examenes": notas}
 
 
 if __name__ == "__main__":

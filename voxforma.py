@@ -409,7 +409,7 @@ def o_entrenar(a):
         return datos, lineas + [t("Para seguir: voxforma entrenar -n NOMBRE") + (t(" (con --voces 1 2 cambias qué voces se usan)") if len(datos["voces"]) > 1 else "")]
     contar("\n".join(lineas))
     e = trabajar("entrenar", {"nombre": a.nombre, "calidad": a.calidad, "entreno": e["id"]})["entreno"]
-    return {**datos, "voz": e["nombre"]}, [t('La voz «{n}» está lista. Úsala con: voxforma convertir AUDIO -v "{n}"', n=e["nombre"])]
+    return {**datos, "voz": e["nombre"], "pasos": e["pasos"], "epocas": e["epocas"], "mejor_epoca": e["epoca"]}, [t("Dio {p} pasos, que equivalen a {n} épocas. Se guardó la {m}.", p=e["pasos"], n=e["epocas"], m=e["epoca"]), t('La voz «{n}» está lista. Úsala con: voxforma convertir AUDIO -v "{n}"', n=e["nombre"])]
 
 
 def o_estado(a):

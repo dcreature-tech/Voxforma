@@ -45,7 +45,7 @@ Al terminar queda un acceso directo en el escritorio. Para poner una versión nu
 - **Clonar una voz:** pon un audio limpio de 5 a 15 segundos, escribe lo que se dice en él y el texto nuevo.
 - **Cambiar la voz de una canción:** en Convertir, añade una voz RVC (`.zip`, o el `.pth` con su `.index`), suelta la canción y marca que tiene música. Voxforma no trae ninguna voz RVC: usa las tuyas o crea una en Entrenar.
 - **Separar:** suelta el audio o video y elige qué quieres sacar.
-- **Entrenar una voz:** suelta grabaciones de una persona, mejor 10 minutos o más. Voxforma las limpia, te deja escuchar y cortar lo que sobre, y luego entrena.
+- **Entrenar una voz:** suelta grabaciones de una persona, mejor 10 minutos o más. Voxforma las limpia, te deja escuchar y cortar lo que sobre, y luego entrena. Al nombre se le añaden las épocas, por ejemplo `Ana_200e`.
 
 El primer audio de cada sesión tarda más, porque hay que cargar el modelo en la tarjeta. En una RTX 5060 de portátil, clonar un texto corto tarda alrededor de minuto y medio, y cambiar la voz de una canción, alrededor de un minuto.
 

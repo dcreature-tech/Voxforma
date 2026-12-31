@@ -14,6 +14,7 @@ VALORES = {"inventar": "create", "clonar": "clone", "convertir": "convert", "sep
 AJUSTES = {"idioma": "language", "tema": "theme", "negro": "black", "texto": "text", "ventana": "window", "sonido": "sound", "soltar": "release", "fondo": "background"}
 VALORES_AJUSTES = {"oscuro": "dark", "claro": "light", "sistema": "system", "oceano": "ocean", "ciruela": "plum", "dinamico": "dynamic", "miaupuchino": "catppuccin", "manzana": "green-apple", "lavanda": "lavender", "crepusculo": "midnight-dusk", "norteno": "nord", "daiquiri": "strawberry", "turquesa": "turquoise", "marea": "tidal-wave", "yinyang": "yin-yang", "tokyo": "tokyo-night", "monocromo": "monochrome", "maximizada": "maximized", "si": "yes"}
 TEXTOS = {
+    "Dio {p} pasos, que equivalen a {n} épocas. Se guardó la {m}.": "It ran {p} steps, which is {n} epochs. Epoch {m} was saved.",
     "funciones instaladas y cuánto espacio libera quitar cada una": "installed features and how much space removing each one frees", "funcion": "feature",
     "quitar una función para liberar espacio": "remove a feature to free up space", "descargar y volver a poner una función que falta": "download and bring back a missing feature",
     "Se canceló la descarga.": "The download was cancelled.", "La función «{x}» está lista.": "The “{x}” feature is ready.", "Descargando {n} %": "Downloading {n}%",

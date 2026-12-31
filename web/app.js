@@ -122,6 +122,7 @@ const AYUDAS = {
   'label:has(> #fin)': 'Dónde termina el trozo que se copia. También puedes arrastrar los bordes en la onda.',
   '#caja-modelo': 'Cada modelo separa de forma un poco distinta. Si con uno queda música en la voz, prueba con el otro.',
   'label:has([name=calidad][value=rapida])': 'Da menos vueltas a tus audios. Sirve para saber pronto si el audio vale la pena.',
+  '#tarda': 'Una época es una vuelta completa a todo tu audio. Al terminar, el número se añade al nombre de la voz, por ejemplo Ana_200e.',
   'label:has([name=calidad][value=normal])': 'El equilibrio entre tiempo y parecido. Es lo que conviene casi siempre.',
   'label:has([name=calidad][value=maxima])': 'Da más vueltas y tarda más. Se aprovecha con audio limpio y de más de 10 minutos.',
   '#oir-muestra': 'Pone una frase dicha con la voz tal como está ahora. El entrenamiento no se para.',
@@ -388,8 +389,8 @@ function pintarEntreno() {
     ponerLinea($('#linea-limpio'), 'limpio:' + e.id, '/api/entreno/limpio?v=' + e.id, e.util, $('#oir-limpio'), true);
   }
   tarda(seg);
-  if (t && t.muestra) { $('#titulo-marcha').textContent = T('Entrenando la voz'); $('#texto-marcha').textContent = T('Puedes cerrar la ventana y seguir con otra cosa; no apagues la PC. Mientras tanto, lo demás de Voxforma queda en pausa. Al terminar se guarda el mejor momento del entrenamiento.'); }
-  else if (e && e.fase === 'listo') { $('#titulo-marcha').textContent = T('La voz «{n}» está lista', {n: e.nombre}); $('#texto-marcha').textContent = T('Ya aparece con tus demás voces en Inventar, Clonar y Convertir.'); }
+  if (t && t.muestra) { $('#titulo-marcha').textContent = T('Entrenando la voz'); $('#texto-marcha').textContent = T('Puedes cerrar la ventana y seguir con otra cosa; no apagues la PC. Mientras tanto, lo demás de Voxforma queda en pausa. Al terminar se guarda el mejor momento del entrenamiento.') + (t.epocas ? ' ' + T('Va por la época {a} de unas {b}.', {a: t.epoca, b: t.epocas}) : ''); }
+  else if (e && e.fase === 'listo') { $('#titulo-marcha').textContent = T('La voz «{n}» está lista', {n: e.nombre}); $('#texto-marcha').textContent = T('Ya aparece con tus demás voces en Inventar, Clonar y Convertir.') + (!e.epocas ? '' : ' ' + T('Dio {p} pasos, que equivalen a {n} épocas.', {p: miles(e.pasos), n: e.epocas}) + (e.epoca < e.epocas ? ' ' + T('Se guardó la {n}, que fue la mejor.', {n: e.epoca}) : '')); }
   const m = t ? t.muestra : e && e.fase === 'listo' && e.id;
   if (m) { $('#oir-muestra').dataset.texto = t ? 'Escuchar cómo va' : 'Escuchar una muestra'; ponerLinea($('#linea-muestra'), 'muestra:' + m, '/api/entreno/muestra?v=' + m, 0, $('#oir-muestra')); }
   $('#terminar').hidden = !t; $('#usar-voz').hidden = !!t || !hay('convertir');
@@ -414,12 +415,13 @@ function pintarVoces(e, otraVez) {
     return el('li', {}, varias ? el('label', {className: 'casilla'}, el('input', {type: 'checkbox', checked: v.usada, onchange: cambiar}), el('span', {textContent: nombre + (i ? '' : ' ' + T('(la que más habla)'))})) : el('span', {textContent: nombre}), el('small', {textContent: reloj(v.segundos)}), oir, tijera, linea(clave, url, v.segundos, oir));
   }));
 }
+const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, enIngles() ? ',' : '.');
 function tarda(seg) {
   if (typeof seg === 'number') segEnt = seg; const e = {util: segEnt}, c = $('[name=calidad]:checked').value, pasos = (1000 + 510 * Math.min(e.util / 60, 14)) * {rapida: .45, normal: 1, maxima: 1.7}[c];
   const m = pasos * (e.util < 300 ? SEG_PASO : SEG_PASO * 1.25) / 60;
-  $('#tarda').textContent = (segEnt ? T('Tardará como mucho unos {n} minutos. ', {n: m < 10 ? Math.max(1, Math.round(m)) : Math.round(m / 5) * 5}) : '') + {rapida: T('Sirve para probar si el audio vale la pena.'), normal: T('El mejor equilibrio para casi todos los casos.'), maxima: T('Solo compensa con 10 minutos de audio o más.')}[c];
+  $('#tarda').textContent = (segEnt ? T('Tardará como mucho unos {n} minutos. ', {n: m < 10 ? Math.max(1, Math.round(m)) : Math.round(m / 5) * 5}) + T('Serán unas {n} épocas. ', {n: redondo(pasos * (e.util < 300 ? 4 : 8) * 2.85 / e.util)}) : '') + {rapida: T('Sirve para probar si el audio vale la pena.'), normal: T('El mejor equilibrio para casi todos los casos.'), maxima: T('Solo compensa con 10 minutos de audio o más.')}[c];
 }
-const SEG_PASO = .52;
+const SEG_PASO = .52, redondo = n => n < 20 ? Math.max(1, Math.round(n)) : Math.round(n / 10) * 10;     // cada trozo de audio dura unos 2,85 s
 const pintarEnt = fuente($('#fuente-ent'), 'ent', () => { pintarEntreno(); receta(); }, true);
 $('#limpiar-ent').onchange = $('#solo-ent').onchange = () => { pintarEntreno(); receta(); pintarCinta(); };
 $$('[name=calidad]').forEach(r => r.onchange = tarda);

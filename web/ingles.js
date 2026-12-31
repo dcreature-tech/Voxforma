@@ -86,6 +86,8 @@ const EN = {
   'Lleva esta pista a Convertir para ponerle otra voz.': 'Takes this track to Convert to give it another voice.',
   'Lleva esta pista a Clonar para que esa voz diga lo que escribas.': 'Takes this track to Clone so that voice says whatever you write.',
   'Guarda esta voz inventada para usarla en Clonar con otros textos.': 'Saves this created voice to use it in Clone with other texts.',
+  'Va por la época {a} de unas {b}.': 'It is on epoch {a} of about {b}.', 'Dio {p} pasos, que equivalen a {n} épocas.': 'It ran {p} steps, which is {n} epochs.', 'Se guardó la {n}, que fue la mejor.': 'Epoch {n} was saved, as it was the best one.', 'Serán unas {n} épocas. ': 'That is about {n} epochs. ',
+  'Una época es una vuelta completa a todo tu audio. Al terminar, el número se añade al nombre de la voz, por ejemplo Ana_200e.': 'An epoch is one full pass over all your audio. When it finishes, the number is added to the name of the voice, for example Ana_200e.',
   'Mientras tanto se preparó otro audio para entrenar. Vuelve a preparar el tuyo.': 'Another audio was prepared for training in the meantime. Prepare yours again.', 'Voxforma se reinició y ese trabajo ya no está.': 'Voxforma restarted and that job is gone.',
   'Otro programa está usando ese audio. Ciérralo y vuelve a borrarlo.': 'Another program is using that audio. Close it and delete it again.',
   // separar
