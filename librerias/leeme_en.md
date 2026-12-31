@@ -24,7 +24,7 @@ A shortcut is left on your desktop. To update, do the same over the same folder:
 | **Train** | Builds a new RVC voice from someone's recordings. It cleans them first by itself: removes music, echo and noise if there are any, trims silences and sets aside other people speaking. You can play each voice it found, choose, and cut out by hand whatever does not belong. |
 
 In Create and Clone, the result can also be passed through an RVC voice. All audio appears in “Your audio”, with WAV or MP3 download, a timeline to jump anywhere, and how long each one took to make.
-Settings has the language (Spanish or English), 20 themes, a pure black background, text size, how it opens, the sound notice, which features are installed (remove them to free up space, add them back later), when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
+Settings has the language (Spanish, English, Portuguese, French, German, Italian, Indonesian, Russian or Hindi), 20 themes, a pure black background, text size, how it opens, the sound notice, which features are installed (remove them to free up space, add them back later), when to release the graphics card, keeping Voxforma always ready in the background, and the donation button.
 
 **Limits:** it does not change voices live, it cannot separate two people speaking at the same time, and spoken texts come in Spanish, English, Portuguese, French, Italian, German, Japanese, Korean, Chinese and Russian. It is designed for 8 GB NVIDIA cards.
 
@@ -45,7 +45,7 @@ Folder names are in Spanish in both languages.
 The code and its comments are in Spanish.
 
 - `servidor.py`: the server (FastAPI, only on `127.0.0.1:7870`). It takes the requests, does one job at a time and saves the results. The window is Edge or Chrome in app mode.
-- `web/`: the window, in plain JavaScript. `ingles.js` translates the texts: the key is the Spanish text. A new text is written in Spanish with `T('...')` and added there.
+- `web/`: the window, in plain JavaScript. `ingles.js` and the `idiomas` folder translate the texts: the key is the Spanish text. A new text is written in Spanish with `T('...')` and added to each of them; anything missing in one shows in English.
 - `voxforma.py`: the terminal. It talks to the server. Its English texts are in `motores/ingles_terminal.py`.
 - `motores/`: each engine is a separate process that takes orders through its input, one JSON line per order (`comun.py`).
   - `motor_qwen.py`: create and clone (Qwen3-TTS 1.7B).

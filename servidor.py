@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from motores import formantes
 from motores.funciones import FUNCIONES, borrar_sobrantes, descarga_de, guardar_quitadas, instaladas, libera, pendiente, quitadas, tarjeta_antigua
-from motores.idioma import idioma_sistema
+from motores.idioma import IDIOMAS_VENTANA, idioma_sistema
 from motores.mezcla import VOZ_BASE, igualar_voz, juntar, limitar, sonoridad
 
 BASE = Path(__file__).resolve().parent
@@ -28,7 +28,7 @@ DIRECCION = f"http://127.0.0.1:{PUERTO}"
 
 
 # ---------------------------------------------------------------- ajustes de la persona
-OPCIONES = {"idioma": ("es", "en"), "tema": ("oscuro", "claro", "sistema", "oceano", "ciruela", "original", "dinamico", "miaupuchino", "manzana", "lavanda", "crepusculo",
+OPCIONES = {"idioma": IDIOMAS_VENTANA, "tema": ("oscuro", "claro", "sistema", "oceano", "ciruela", "original", "dinamico", "miaupuchino", "manzana", "lavanda", "crepusculo",
             "norteno", "daiquiri", "tako", "turquesa", "marea", "yinyang", "yotsuba", "tokyo", "monocromo"), "negro": (False, True), "texto": (1, 1.15, 1.3),
             "ventana": ("maximizada", "normal"), "sonido": (False, True), "soltar": (10, 2, 30), "fondo": (False, True)}      # la primera es la de fabrica
 ARCHIVO_AJUSTES = BASE / "ajustes.json"
@@ -48,13 +48,13 @@ NOMBRES_ARCHIVOS = (("Abrir Voxforma.bat", "Open Voxforma.bat"), ("Crear acceso 
 
 
 def poner_idioma_archivos():
-    """Los archivos que se ven en la carpeta (los de abrir y la guia de la terminal) solo estan en el idioma elegido."""
-    k = 1 if AJUSTES["idioma"] == "en" else 0
+    """Los archivos que se ven en la carpeta (los de abrir y la guia de la terminal) estan en espanol o, con cualquier otro idioma, en ingles."""
+    k = 0 if AJUSTES["idioma"] == "es" else 1
     try:
         for par in NOMBRES_ARCHIVOS:
             if (BASE / par[1 - k]).is_file():
                 os.replace(BASE / par[1 - k], BASE / par[k])
-        for origen, destino in ((f"leeme_{AJUSTES['idioma']}.md", ("LEEME.md", "README.md")[k]), (f"guia_{AJUSTES['idioma']}.md", "TERMINAL.md")):
+        for origen, destino in ((f"leeme_{('es', 'en')[k]}.md", ("LEEME.md", "README.md")[k]), (f"guia_{('es', 'en')[k]}.md", "TERMINAL.md")):
             texto, destino = (BASE / "librerias" / origen).read_bytes(), BASE / destino
             if not destino.is_file() or destino.read_bytes() != texto:
                 destino.write_bytes(texto)
@@ -585,12 +585,15 @@ EN_INGLES = {"Voz": "Vocals", "Música": "Music", "Batería": "Drums", "Bajo": "
              "Sin eco": "No echo", "Solo eco": "Echo only", "Sin ruido": "No noise", "Solo ruido": "Noise only", "Voces sueltas": "Other voices"}
 
 
+FUERA_DE_NOMBRE = r"[^\w\s\u0900-\u0963-]"      # las vocales del hindi no cuentan como letra para \w
+
+
 def nombre_archivo(texto, applio_nombre):
-    if AJUSTES["idioma"] == "en" and applio_nombre:
+    if AJUSTES["idioma"] != "es" and applio_nombre:
         applio_nombre = EN_INGLES.get(applio_nombre) or applio_nombre.replace(" con música", " with music").replace(" solo voz", " vocals only").replace("Persona ", "Person ")
-    limpio = " ".join(re.sub(r"[^\w\s-]", "", texto).split()[:6])[:48].strip() or "audio"
+    limpio = " ".join(re.sub(FUERA_DE_NOMBRE, "", texto).split()[:6])[:48].strip() or "audio"
     limpio += f" - {applio_nombre}" if applio_nombre else ""
-    base = f"{datetime.now():%Y-%m-%d %H%M} {re.sub(r'[^\w\s-]', '', limpio)}"
+    base = f"{datetime.now():%Y-%m-%d %H%M} {re.sub(FUERA_DE_NOMBRE, '', limpio)}"
     n, r = 2, SALIDAS / f"{base}.wav"
     while r.exists():
         r, n = SALIDAS / f"{base} {n}.wav", n + 1
@@ -1018,7 +1021,7 @@ def otro_servidor():
 
 
 def version_web():
-    return str(max(f.stat().st_mtime_ns for f in (BASE / "web").glob("*.*")))
+    return str(max(f.stat().st_mtime_ns for f in (BASE / "web").rglob("*.*")))
 
 
 def enlace_apoyo():
@@ -1036,6 +1039,9 @@ def portada():
     datos = json.dumps(AJUSTES, ensure_ascii=False).replace("<", "\\u003c")
     s = (BASE / "web" / "index.html").read_text(encoding="utf-8")
     s = s.replace('<html lang="es">', f'<html lang="{AJUSTES["idioma"]}">').replace("/*AJUSTES*/{}", datos).replace('/*APOYO*/""', json.dumps(enlace_apoyo())).replace('/*FUNCIONES*/["inventar", "clonar", "convertir", "separar", "entrenar"]', json.dumps(funciones_puestas()))
+    if AJUSTES["idioma"] not in ("es", "en"):
+        s = s.replace("<!--IDIOMA-->", f'<script src="idiomas/{AJUSTES["idioma"]}.js?v={version_web()}"></script>')
+    s = s.replace('/*VERSION*/""', json.dumps(version_web()))
     return HTMLResponse(re.sub(r'(src|href)="(\w+\.(?:js|css))"', rf'\1="\2?v={version_web()}"', s))
 
 

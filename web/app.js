@@ -2,16 +2,17 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const audio = $('#audio'), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* idioma: los textos estan en espanol y ingles.js trae su traduccion */
-const enIngles = () => AJUSTES.idioma === 'en';
+/* idioma: los textos estan en espanol; ingles.js y la carpeta idiomas traen las traducciones. Lo que falte en una sale en ingles */
+const conPunto = () => AJUSTES.idioma === 'en' || AJUSTES.idioma === 'hi';      // decimales con punto
 function T(s, datos) {
-  if (enIngles() && s) {
-    const p = EN[s] == null && EN_PATRONES.find(([x]) => x.test(s));
-    if (EN[s] != null) s = EN[s]; else if (p) s = s.replace(p[0], (_, ...g) => p[1].replace(/\$(\d)/g, (_, n) => T(g[n - 1]))); else (window.SIN_TRADUCIR ||= new Set()).add(s);
+  if (AJUSTES.idioma !== 'es' && s) {
+    const [textos, moldes] = IDIOMAS[AJUSTES.idioma] || IDIOMAS.en, i = EN[s] == null ? EN_PATRONES.findIndex(([x]) => x.test(s)) : -1;
+    if (textos[s] == null && i < 0) (window.SIN_TRADUCIR ||= new Set()).add(s);
+    s = textos[s] ?? EN[s] ?? (i < 0 ? s : s.replace(EN_PATRONES[i][0], (_, ...g) => moldes[i].replace(/\$(\d)/g, (_, n) => T(g[n - 1]))));
   }
   return datos ? s.replace(/\{(\w+)\}/g, (_, k) => datos[k]) : s;
 }
-const decimal = n => { const t = n.toFixed(1).replace('.0', ''); return enIngles() ? t : t.replace('.', ','); };
+const decimal = n => { const t = n.toFixed(1).replace('.0', ''); return conPunto() ? t : t.replace('.', ','); };
 const FIJOS = [];     // textos escritos en index.html
 { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, t = n.data.trim(); if (t && /[a-záéíóú]{2}/i.test(t) && !n.parentElement.closest('[translate=no],script')) FIJOS.push([v => n.data = n.data.replace(n.data.trim(), () => v), t]); }
   for (const e of document.querySelectorAll('[placeholder],[title],[aria-label]')) for (const a of ['placeholder', 'title', 'aria-label']) if (e.getAttribute(a)) { const t = e.getAttribute(a); FIJOS.push([v => e.setAttribute(a, v), t]); } }
@@ -173,7 +174,7 @@ function ponerFunciones(lista) {
   return true;
 }
 const NOMBRES = {inventar: 'Inventar', clonar: 'Clonar', convertir: 'Convertir', separar: 'Separar', entrenar: 'Entrenar'};
-const peso = b => b >= 1e9 ? `${decimal(b / 1e9)} GB` : `${Math.round(b / 1e6)} MB`;
+const peso = b => { const [g, m] = {fr: ['Go', 'Mo'], ru: ['ГБ', 'МБ']}[AJUSTES.idioma] || ['GB', 'MB']; return b >= 1e9 ? `${decimal(b / 1e9)} ${g}` : `${Math.round(b / 1e6)} ${m}`; };
 let bajando = null;      // {funcion, activa, hecho, total, error}: lo que se esta anadiendo, o lo que quedo a medias
 async function pintarFunciones() {
   const lista = await api('funciones'), quedan = lista.filter(f => f.instalada).length, ocupado = bajando && bajando.activa;
@@ -432,7 +433,7 @@ function pintarVoces(e, otraVez) {
     return el('li', {}, varias ? el('label', {className: 'casilla'}, el('input', {type: 'checkbox', checked: v.usada, onchange: cambiar}), el('span', {textContent: nombre + (i ? '' : ' ' + T('(la que más habla)'))})) : el('span', {textContent: nombre}), el('small', {textContent: reloj(v.segundos)}), oir, tijera, linea(clave, url, v.segundos, oir));
   }));
 }
-const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, enIngles() ? ',' : '.');
+const miles = n => String(n).replace(/\B(?=(\d{3})+$)/g, conPunto() ? ',' : {fr: '\u202f', ru: '\u00a0'}[AJUSTES.idioma] || '.');
 function tarda(seg) {
   if (typeof seg === 'number') segEnt = seg; const e = {util: segEnt}, c = $('[name=calidad]:checked').value, pasos = (1000 + 510 * Math.min(e.util / 60, 14)) * {rapida: .45, normal: 1, maxima: 1.7}[c];
   const m = pasos * (e.util < 300 ? SEG_PASO : SEG_PASO * 1.25) / 60;
@@ -492,7 +493,7 @@ function seguir() { saltar(); ondas(true); pintarEditor(); if (!audio.paused) re
 
 /* resultados */
 const PLAY = '<svg viewBox="0 0 18 18"><path d="M4 1.500v15l12-7.500z"/></svg>', PAUSA = '<svg viewBox="0 0 18 18"><path d="M3 2h4.500v14H3zM10.500 2H15v14h-4.500z"/></svg>';
-const tardanza = s => { s = Math.max(1, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return T('Tardó {n}', {n: h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`}); };
+const tardanza = s => { s = Math.max(1, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); const [H, M, S] = {ru: ['ч', 'мин', 'с'], hi: ['घं.', 'मि.', 'से.'], id: ['jam', 'mnt', 'dtk']}[AJUSTES.idioma] || ['h', 'min', 's']; return T('Tardó {n}', {n: h ? `${h} ${H} ${m} ${M}` : m ? `${m} ${M} ${s % 60} ${S}` : `${s} ${S}`}); };
 const conTiempo = (texto, r) => r.tardo ? `${texto}. ${tardanza(r.tardo)}` : texto;
 function describir(r) {
   if (r.tipo === 'novela') return T('Novela'); // audios de una pestana que ya no existe
@@ -530,7 +531,7 @@ function borrador(r) {
 }
 function tarjetaPistas(r) {
   r.vistas = r.pistas.map(p => ({...p, id: r.id, rosa: /^(Música|Batería|Bajo|Resto|Guitarra|Piano|Solo)/.test(p.nombre)}));
-  return el('article', {className: 'res' + (est.nuevos.includes(r.id) ? ' nuevo' : '')}, el('h3', {textContent: r.titulo}), el('p', {className: 'que', textContent: conTiempo(T('Separado: {n}', {n: T(r.tarea).toLowerCase()}), r)}),
+  return el('article', {className: 'res' + (est.nuevos.includes(r.id) ? ' nuevo' : '')}, el('h3', {textContent: r.titulo}), el('p', {className: 'que', textContent: conTiempo(T('Separado: {n}', {n: AJUSTES.idioma === 'de' ? T(r.tarea) : T(r.tarea).toLowerCase()}), r)}),
     ...r.vistas.map(v => { const acc = el('div', {className: 'acc'}, ...descargas(v));
       if (!v.rosa && hay('convertir')) acc.append(pista(enlace(T('Cambiar la voz'), intentar(() => usarEn('convertir', r.id, v.n))), 'Lleva esta pista a Convertir para ponerle otra voz.'));
       if (!v.rosa && hay('clonar')) acc.append(pista(enlace(T('Clonar'), intentar(() => usarEn('clonar', r.id, v.n))), 'Lleva esta pista a Clonar para que esa voz diga lo que escribas.'));
@@ -588,7 +589,7 @@ async function cargarResultados() {
 /* editor: quitar trozos de una pista o de una voz. Trabaja siempre sobre el audio entero, asi que todo se puede recuperar */
 let ed = null;
 const textoCortar = c => c && c.length ? T('Cortar trozos ({n})', {n: c.length}) : T('Cortar trozos');
-const fino = s => { const d = Math.round(s * 10); return `${Math.floor(d / 600)}:${String(Math.floor(d % 600 / 10)).padStart(2, '0')}${enIngles() ? '.' : ','}${d % 10}`; };
+const fino = s => { const d = Math.round(s * 10); return `${Math.floor(d / 600)}:${String(Math.floor(d % 600 / 10)).padStart(2, '0')}${conPunto() ? '.' : ','}${d % 10}`; };
 const callar = () => { audio.muted = false; if (est.sonando) { audio.pause(); audio.removeAttribute('src'); audio.load(); est.sonando = null; } };
 function cortarPista(r, v) {
   const e = v.edicion, entera = p => p.edicion ? p.edicion.entera : p.segundos, cuadran = r.pistas.length > 1 && r.pistas.every(p => Math.abs(entera(p) - entera(r.pistas[0])) < .1);
@@ -614,7 +615,7 @@ function pintarEditor() {
   const pos = edPos(), suena = est.sonando === 'editor' && !audio.paused, sel = marcado(), quitado = ed.quitado != null ? ed.cortes[ed.quitado] : null;
   if (suena && !limite && !ed.agarre && (pos > ed.ini + ed.ancho || pos < ed.ini)) verEn(pos);
   const dibuja = (c, ini, ancho, pie, paso) => {
-    const [g, w, h] = lienzo(c), alto = h - pie, x = t => (t - ini) / ancho * w; if (!ed.picos) { g.fillStyle = COLOR.tenue; g.font = '15px Atkinson'; if (pie) g.fillText(T('Cargando la onda…'), 16, h / 2); return; }
+    const [g, w, h] = lienzo(c), alto = h - pie, x = t => (t - ini) / ancho * w; if (!ed.picos) { g.fillStyle = COLOR.tenue; g.font = '15px Atkinson, system-ui, sans-serif'; if (pie) g.fillText(T('Cargando la onda…'), 16, h / 2); return; }
     if (sel) { g.fillStyle = COLOR.corte; g.fillRect(x(sel[0]), 0, Math.max(1, x(sel[1]) - x(sel[0])), alto); }
     const fuera = t => ed.cortes.some(([a, b]) => t >= a && t < b), n = Math.max(1, Math.floor(w / paso)); g.lineWidth = paso * .6; g.lineCap = 'round';
     for (let i = 0; i < n; i++) {
@@ -628,7 +629,7 @@ function pintarEditor() {
   const m = dibuja($('#ed-onda'), ed.ini, ed.ancho, 24, 4), r = dibuja($('#ed-todo'), 0, ed.segundos || 1, 0, 3);
   if (m) {
     const [g, w, h, alto, x] = m, cada = [.1, .2, .5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(c => c / ed.ancho * w >= 66) || 1200;
-    g.fillStyle = COLOR.linea; g.fillRect(0, alto, w, 1); g.font = '13px Atkinson'; g.textAlign = 'left';
+    g.fillStyle = COLOR.linea; g.fillRect(0, alto, w, 1); g.font = '13px Atkinson, system-ui, sans-serif'; g.textAlign = 'left';
     for (let t = Math.ceil(ed.ini / cada) * cada; t < ed.ini + ed.ancho; t += cada) { const X = x(t); g.fillStyle = COLOR.linea; g.fillRect(X, alto, 1, 6); if (X < w - 44) { g.fillStyle = COLOR.tenue; g.fillText(cada < 1 ? fino(t) : reloj(t + .001), X + 4, h - 6); } }
     if (sel) { g.fillStyle = MANGO; for (const t of sel) { g.fillRect(x(t) - 1.5, 0, 3, alto); g.beginPath(); g.arc(x(t), alto / 2, 5, 0, 7); g.fill(); } }
     g.fillStyle = COLOR.avance; g.fillRect(x(pos) - 1, 0, 2, alto);
@@ -748,20 +749,25 @@ function campana() {
 function medidas() { const w = innerWidth / AJUSTES.texto; for (const n of [1380, 1100, 820]) for (const e of [document.body]) e.classList.toggle('m' + n, w <= n); }
 function redibujar() { medidas(); pintarCinta(); pintarCorte(); ondas(); pintarEditor(); }
 function pintarConfig() {
-  for (const k of ['idioma', 'texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.checked = i.value === String(AJUSTES[k]));
+  $$('[data-idioma-op]').forEach(b => { const si = b.dataset.idiomaOp === AJUSTES.idioma; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', si); if (si) { const s = $('#abrir-idiomas span'); s.textContent = b.textContent; s.lang = b.lang; } });
+  for (const k of ['texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.checked = i.value === String(AJUSTES[k]));
   $$('[data-tema-op]').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.temaOp === AJUSTES.tema); });
   const op = $(`[data-tema-op="${AJUSTES.tema}"]`), caja = $('#abrir-temas'); caja.querySelector('i').replaceWith(op.querySelector('i').cloneNode()); caja.querySelector('span').textContent = op.querySelector('span').textContent;
   $('#c-negro').checked = AJUSTES.negro; $('#ayuda-negro').textContent = T('Los colores del tema quedan solo en los botones y los detalles.') + (document.documentElement.dataset.tema === 'claro' ? ' ' + T('Con el tema claro no hace nada.') : '');
   $('#c-sonido').checked = AJUSTES.sonido; $('#c-fondo').checked = AJUSTES.fondo; $('#c-soltar').value = AJUSTES.soltar;
 }
 function aplicarAjustes() { ponerTema(); leerColores(); pintarConfig(); redibujar(); }
+/* sin nada elegido a mano, la voz lee en el idioma del programa. Las voces no hablan indonesio ni hindi */
+const idiomaVoz = () => { if (!memoria.leer().idioma) $('#idioma').value = {es: 'Spanish', pt: 'Portuguese', fr: 'French', de: 'German', it: 'Italian', ru: 'Russian'}[AJUSTES.idioma] || 'English'; };
+const traerIdioma = i => i === 'es' || IDIOMAS[i] ? null : new Promise(ya => document.head.append(el('script', {src: `idiomas/${i}.js?v=${VERSION}`, onload: ya, onerror: ya})));
 function cambiarIdioma() {
+  idiomaVoz();
   traducirFijos(); pintarFichas(); [pintarRef, pintarConv, pintarSep, pintarEnt].forEach(f => f()); $('#ayuda-soltar').textContent = T(SOLTAR);
   modo(est.modo, true); pintarTareas(); pintarGuardadas(); mostrarAjustes(); cuenta(); panel(!document.body.classList.contains('sin-panel')); return cargarResultados();
 }
 const SOLTAR = 'Suéltala antes de abrir un juego u otro programa que la use. El siguiente audio tardará un poco más en empezar.';
-const ajustar = intentar(async d => { const antes = AJUSTES.idioma; Object.assign(AJUSTES, await api('ajustes', {json: d})); aplicarAjustes(); if (antes !== AJUSTES.idioma) { await cambiarIdioma(); pintarConfig(); decirFunciones(''); await pintarFunciones(); } });
-$('#abrir-config').onclick = () => { verTemas(false); verFunciones(false); pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
+const ajustar = intentar(async d => { const antes = AJUSTES.idioma; const n = await api('ajustes', {json: d}); await traerIdioma(n.idioma); Object.assign(AJUSTES, n); aplicarAjustes(); if (antes !== AJUSTES.idioma) { await cambiarIdioma(); pintarConfig(); decirFunciones(''); await pintarFunciones(); } });
+$('#abrir-config').onclick = () => { verTemas(false); verIdiomas(false); verFunciones(false); pintarConfig(); decirFunciones(''); pintarFunciones().catch(() => {}); $('#ayuda-soltar').textContent = T(SOLTAR); $('#config').showModal(); };
 if (APOYO) {
   $('#caja-apoyo').hidden = false; $('#ir-apoyo').href = APOYO; $('#ver-apoyo').textContent = APOYO.replace(/^https:\/\/(www\.)?/, '');
   $('#abrir-apoyo').onclick = () => { $('#ir-apoyo').textContent = T('Donar con {n}', {n: /paypal/.test(APOYO) ? 'PayPal' : /ko-fi/.test(APOYO) ? 'Ko-fi' : 'GitHub'}); $('#apoyo').showModal(); };
@@ -770,9 +776,12 @@ if (APOYO) {
 }
 $('#cerrar-config').onclick = () => $('#config').close();
 $('#config').onclick = e => { if (e.target === $('#config')) $('#config').close(); };
-for (const k of ['idioma', 'texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.onchange = () => ajustar({[k]: k === 'texto' ? +i.value : i.value}));
+for (const k of ['texto', 'ventana']) $$(`[name=c-${k}]`).forEach(i => i.onchange = () => ajustar({[k]: k === 'texto' ? +i.value : i.value}));
 const verFunciones = si => { $('#caja-funciones').hidden = !si; $('#abrir-funciones').setAttribute('aria-expanded', si); };
 $('#abrir-funciones').onclick = () => { verFunciones($('#caja-funciones').hidden); if (!$('#caja-funciones').hidden) $('#caja-funciones').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); };
+const verIdiomas = si => { $('#idiomas').hidden = !si; $('#abrir-idiomas').setAttribute('aria-expanded', si); };
+$('#abrir-idiomas').onclick = () => verIdiomas($('#idiomas').hidden);
+$$('[data-idioma-op]').forEach(b => b.onclick = () => { verIdiomas(false); $('#abrir-idiomas').focus(); ajustar({idioma: b.dataset.idiomaOp}); });
 const verTemas = si => { $('#temas').hidden = !si; $('#abrir-temas').setAttribute('aria-expanded', si); };
 $('#abrir-temas').onclick = () => { verTemas($('#temas').hidden); if (!$('#temas').hidden) $('#temas').scrollIntoView({behavior: quieto ? 'auto' : 'smooth', block: 'nearest'}); };
 $$('[data-tema-op]').forEach(b => b.onclick = () => { ajustar({tema: b.dataset.temaOp}); verTemas(false); $('#abrir-temas').focus(); });
@@ -855,7 +864,7 @@ $('#archivo-voz').onchange = intentar(async () => {
 });
 $('#carpeta').onclick = intentar(() => api('abrir-carpeta', {method: 'POST'}));
 { const m = memoria.leer(); medidas();
-  if (!m.idioma) $('#idioma').value = enIngles() ? 'English' : 'Spanish';
+  idiomaVoz();
   for (const k of ['descripcion', 'texto', 'idioma']) { if (m[k]) $('#' + k).value = m[k]; $('#' + k).addEventListener('input', () => memoria.poner({[k]: $('#' + k).value})); }
   $('#texto').addEventListener('input', cuenta); cuenta();
   if (m.ajustes) ponerAjustes(m.ajustes); mostrarAjustes();

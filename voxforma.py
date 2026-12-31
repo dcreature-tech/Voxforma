@@ -18,7 +18,8 @@ for s in (sys.stdout, sys.stderr):
 
 
 # ---------------------------------------------------------------- idioma
-IDIOMA = idioma_en_uso(BASE)
+ELEGIDO = idioma_en_uso(BASE)
+IDIOMA = "es" if ELEGIDO == "es" else "en"      # la terminal solo habla espanol e ingles
 CLAVES = {}          # traducciones de la ventana: se leen de web/ingles.js solo si hacen falta
 PATRONES = []
 
@@ -564,7 +565,7 @@ def o_ajustes(a):
         if mal:
             raise Fallo(t("No es válido: {x}. «voxforma ajustes -h» muestra las opciones.", x=", ".join(mostrar(EN.AJUSTES, k) for k in mal)))
     r = api("ajustes")
-    IDIOMA = r["idioma"]
+    IDIOMA = "es" if r["idioma"] == "es" else "en"
     return {"ajustes": r}, [f"{mostrar(EN.AJUSTES, k)} = {t('sí') if v is True else t('no') if v is False else mostrar(EN.VALORES_AJUSTES, v)}" for k, v in r.items()]
 
 
@@ -709,7 +710,7 @@ def lector():
     def texto(s):
         s.add_argument("texto", nargs="?", help="lo que tiene que decir; con - se lee de la entrada")
         s.add_argument("-a", "--archivo", metavar="TXT", help="leer el texto de un archivo")
-        s.add_argument("-i", "--idioma", default=IDIOMA, choices=IDIOMAS, help="idioma del texto")
+        s.add_argument("-i", "--idioma", default=ELEGIDO if ELEGIDO in IDIOMAS else "en", choices=IDIOMAS, help="idioma del texto")
 
     def voz(s):
         s.add_argument("-v", "--voz", metavar="NOMBRE", help="voz a la que se cambia (ver «voxforma voces»)")
@@ -783,7 +784,7 @@ def lector():
     orden("mezcla", o_mezcla, "cambiar el volumen de la voz en una canción convertida, o el de una pista separada", audio, pista, salida).add_argument("db", type=float, help="de -12 a 12")
     orden("borrar", o_borrar, "borrar un audio", audio, si)
     orden("ajustes", o_ajustes, "ver o cambiar los ajustes").add_argument("cambios", nargs="*", metavar="AJUSTE=VALOR",
-          help="idioma=es|en, tema=oscuro|claro|sistema|oceano|ciruela|original|dinamico|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no")
+          help="idioma=es|en|pt|fr|de|it|id|ru|hi, tema=oscuro|claro|sistema|oceano|ciruela|original|dinamico|miaupuchino|manzana|lavanda|crepusculo|norteno|daiquiri|tako|turquesa|marea|yinyang|yotsuba|tokyo|monocromo, negro=si|no, texto=1|1.15|1.3, ventana=maximizada|normal, sonido=si|no, soltar=2|10|30, fondo=si|no")
     orden("soltar-gpu", simple("soltar-gpu", "La tarjeta gráfica está libre."), "liberar la tarjeta gráfica")
     orden("recargar", o_recargar, "volver a mirar voces y modelos")
     orden("abrir", o_abrir, "abrir la ventana")

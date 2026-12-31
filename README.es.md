@@ -17,7 +17,7 @@ Crea, copia, cambia, separa y entrena voces en tu propia PC con Windows. Una sol
 | **Entrenar** | Crea una voz RVC nueva con audios de una persona. Antes los limpia solo: quita música, eco y ruido si los hay, recorta silencios y aparta a otras personas que hablen. Se puede escuchar cada voz encontrada, elegir y cortar a mano lo que sobre. |
 
 En Inventar y Clonar, el resultado se puede pasar además por una voz RVC. Todos los audios aparecen en «Tus audios», con descarga en WAV o MP3, una línea de tiempo para saltar a cualquier punto y lo que tardó cada uno en hacerse.
-En Ajustes están el idioma (español o inglés), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
+En Ajustes están el idioma (español, inglés, portugués, francés, alemán, italiano, indonesio, ruso o hindi), 20 temas, el fondo negro puro, el tamaño del texto, cómo se abre, el aviso con sonido, qué funciones están instaladas, cuándo soltar la tarjeta gráfica, tener Voxforma siempre listo en segundo plano y el botón para donar.
 
 ## Qué necesitas
 
@@ -36,6 +36,8 @@ No hace falta instalar Python, Applio, Qwen3-TTS ni Ultimate Vocal Remover.
 1. [Descarga el `.zip`](https://github.com/dcreature-tech/Voxforma/archive/refs/heads/main.zip) (o botón verde **Code** y **Download ZIP**) y descomprímelo entero: clic derecho, **Extraer todo**.
 2. Abre **Instalar - Install.bat**. Si Windows avisa de que no conoce el programa, pulsa **Más información** y **Ejecutar de todas formas**.
 3. Elige la carpeta, marca las funciones que quieras y pulsa **Instalar**. Con todo, baja unos 14 GB. Si se corta, vuelve a abrirlo y sigue donde iba.
+
+El programa se abre en el idioma de tu sistema si es uno de sus nueve, y si no, en inglés. El instalador, la terminal y estas guías están en español e inglés.
 
 Al terminar queda un acceso directo en el escritorio. Para poner una versión nueva, haz lo mismo sobre la misma carpeta: solo baja lo que falte y no toca tus voces ni tus audios. Para quitarlo, borra la carpeta.
 

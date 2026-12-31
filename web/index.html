@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0f0f0f">
 <script>
 const AJUSTES = Object.assign({idioma: 'es', tema: 'oscuro', negro: false, texto: 1, ventana: 'maximizada', sonido: false, soltar: 10, fondo: false}, /*AJUSTES*/{});
+const VERSION = /*VERSION*/"";
 const APOYO = /*APOYO*/"";
 const FUNCIONES = /*FUNCIONES*/["inventar", "clonar", "convertir", "separar", "entrenar"];
 function ponerTema() {
@@ -214,12 +215,22 @@ ponerTema();
 <dialog id="config" aria-labelledby="t-config">
   <div class="conf-cab"><h2 id="t-config">Ajustes</h2></div>
   <div class="conf-cuerpo">
-    <fieldset class="tono"><legend class="campo">Idioma del programa</legend>
-      <label><input type="radio" name="c-idioma" value="es"><span lang="es" translate="no">Español</span></label>
-      <label><input type="radio" name="c-idioma" value="en"><span lang="en" translate="no">English</span></label></fieldset>
+    <div><p class="campo" id="t-idiomas">Idioma del programa</p>
+      <button type="button" class="despliega" id="abrir-idiomas" aria-expanded="false" aria-controls="idiomas"><span translate="no"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="idiomas" class="opciones" hidden role="radiogroup" aria-labelledby="t-idiomas" translate="no">
+        <button type="button" data-idioma-op="es" lang="es">Español</button>
+        <button type="button" data-idioma-op="en" lang="en">English</button>
+        <button type="button" data-idioma-op="pt" lang="pt">Português</button>
+        <button type="button" data-idioma-op="fr" lang="fr">Français</button>
+        <button type="button" data-idioma-op="de" lang="de">Deutsch</button>
+        <button type="button" data-idioma-op="it" lang="it">Italiano</button>
+        <button type="button" data-idioma-op="id" lang="id">Bahasa Indonesia</button>
+        <button type="button" data-idioma-op="ru" lang="ru">Русский</button>
+        <button type="button" data-idioma-op="hi" lang="hi">हिन्दी</button>
+      </div></div>
     <div><p class="campo" id="t-temas">Tema</p>
       <button type="button" class="despliega" id="abrir-temas" aria-expanded="false" aria-controls="temas"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div id="temas" hidden role="radiogroup" aria-labelledby="t-temas">
+      <div id="temas" class="opciones" hidden role="radiogroup" aria-labelledby="t-temas">
         <button type="button" data-tema-op="oscuro"><i data-tema="oscuro"></i><span>Oscuro</span></button>
         <button type="button" data-tema-op="claro"><i data-tema="claro"></i><span>Claro</span></button>
         <button type="button" data-tema-op="oceano"><i data-tema="oceano"></i><span>Océano</span></button>
@@ -298,6 +309,7 @@ ponerTema();
 </dialog>
 <audio id="audio"></audio>
 <script src="ingles.js"></script>
+<!--IDIOMA-->
 <script src="app.js"></script>
 </body>
 </html>

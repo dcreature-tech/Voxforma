@@ -191,3 +191,5 @@ const EN_PATRONES = [
   [/^RuntimeError: El entrenamiento se volvió inestable\. Vuelve a intentarlo\.$/, 'Training became unstable. Try again.'],
   [/^RuntimeError: La conversión no devolvió ningún audio$/, 'The conversion returned no audio.'],
 ];
+/* cada idioma: [textos, y los de EN_PATRONES en el mismo orden]. Los demas estan en la carpeta idiomas, y solo se carga el elegido */
+const IDIOMAS = {en: [EN, EN_PATRONES.map(p => p[1])]};
